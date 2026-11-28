@@ -12,7 +12,17 @@ if git diff --cached --name-only --diff-filter=ACMRD |
   grep -Eq '^(README\.md|flake\.(nix|lock)|nix/.*\.nix)$'; then
   # macOS の /var は /private/var への symlink で、nix は symlink を含む
   # path: を拒否するため実体のパスに解決する。
-  tmp=$(cd "$(mktemp -d)" && pwd -P)
+  # mktemp は単独の代入にする。$(cd "$(mktemp -d)") のように入れ子に
+  # すると mktemp の失敗を set -e が拾わず、cd "" がカレント（リポジトリ
+  # ルート）に留まって tmp がリポジトリを指し、trap がそれを消してしまう。
+  dir=$(mktemp -d)
+  tmp=$(cd "$dir" && pwd -P)
+  case $tmp in
+    "$(git rev-parse --show-toplevel)"* | / | "")
+      echo "pre-commit: unexpected temp dir: '$tmp'" >&2
+      exit 1
+      ;;
+  esac
   trap 'rm -rf "$tmp"' EXIT
   git checkout-index --all --prefix="$tmp/"
   nix flake check "path:$tmp"
