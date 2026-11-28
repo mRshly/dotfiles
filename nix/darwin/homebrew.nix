@@ -27,6 +27,10 @@
         name = "k1low/tap";
         trusted = true;
       }
+      {
+        name = "docker/tap";
+        trusted = true;
+      }
     ];
 
     # nixpkgs へ移せないものだけを brew で管理する。
@@ -84,6 +88,8 @@
       "wezterm"
       "zed"
       "zen"
+      # Docker Sandboxes の CLI。nixpkgs に無い。
+      "docker/tap/sbx"
     ];
 
     masApps = {
@@ -101,7 +107,9 @@
       "Reeder Classic" = 1529448980;
       "RunCatNeo" = 6757801838;
       "Save to Reader" = 1640236961;
+      "TestFlight" = 899247664;
       "The Unarchiver" = 425424353;
+      "Xcode" = 497799835;
     };
 
   };
