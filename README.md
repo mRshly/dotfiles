@@ -87,11 +87,16 @@ Skills for Claude Code and Codex are managed by
   from the manifest is removed from both targets.
 
 `~/.apm/apm.lock.yaml` is not tracked: apm replaces it with a regular file
-(atomic rename), which would break a symlink. Pin remote packages in the
-manifest to a commit SHA (`owner/repo/path#<sha>`) instead of a branch, so
-both hosts resolve the same content.
+(atomic rename), which would break a symlink. Third-party packages are pinned
+in the manifest to a commit SHA (`owner/repo/path#<sha>`) so both hosts resolve
+the same content.
 
-To add a remote skill, install it at user scope from `~`, then pin it:
+The private `mRshly/skills` bundle tracks `main` over SSH and installs every
+skill under `skills/`. To fetch new skills or changes from that repository on
+an existing machine, run `apm update -g mRshly/skills`. APM records the
+resolved commit in the local lockfile.
+
+To add a third-party skill, install it at user scope from `~`, then pin it:
 
 ```bash
 cd ~ && apm install -g owner/repo/path
