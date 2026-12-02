@@ -128,10 +128,6 @@ mutable `~/.config/task/taskrc`; data lives in `~/.local/share/task`.
 Name agents in herdr (`herdr agent rename <pane> <name>`) before assigning
 tasks to them; the skill uses that name as the assignee.
 
-Codex's sandbox cannot write outside the worktree, so the `herdr-worker`
-permission profile allows writing `~/.local/share/task` (see
-[Codex workers](docs/claude-sandbox.md#codex-workers)).
-
 ## Codex config.toml
 
 Codex writes runtime state (project trust, `hooks.state` hashes, marketplace
@@ -143,10 +139,7 @@ it rewrites the whole file with `toToml`: keys it does not manage keep their
 values, but their order and indentation change. Add shared settings to that
 template; never `chezmoi re-add ~/.codex/config.toml`.
 
-`private_dot_codex/worker.config.toml` is managed as a whole. Herdr workers
-start Codex with `-p worker`, which layers it on top of `config.toml` and
-sets `approval_policy = "never"` (see
-[Herdr workers](docs/claude-sandbox.md#herdr-workers)).
+`private_dot_codex/worker.config.toml` manages the Herdr worker profile.
 
 Tests run with a Python that has `tomllib` (the system `python3` is 3.9):
 
@@ -154,31 +147,8 @@ Tests run with a Python that has `tomllib` (the system `python3` is 3.9):
 uv run --no-project python -m unittest tests/test_codex_config_modify.py tests/test_codex_rules.py
 ```
 
-## Codex permissions: parity with Claude Code
-
-Codex agents started from herdr should not stall on approval dialogs any more
-than Claude Code does, so Codex mirrors `dot_claude/private_settings.json.tmpl`:
-
-| Claude Code | Codex |
-| --- | --- |
-| `defaultMode: "auto"` | `approval_policy = "on-request"` + `approvals_reviewer = "auto_review"` (same as `--approve-for-me`), ensured by the modify template |
-| `sandbox` | `default_permissions = "herdr-worker"`, a permission profile that extends `:workspace` (see [Codex workers](docs/claude-sandbox.md#codex-workers)) |
-| `allow: WebSearch` | `web_search = "live"` |
-| `deny: Bash(...)` | `decision = "forbidden"` in `private_dot_codex/rules/claude-parity.rules` |
-| `ask: Bash(npm install *)` | `decision = "prompt"` in the same rules file |
-
-`prefix_rule` only matches a token prefix, so pipe (`curl *|*sh`) and suffix
-(`aws * --no-cli-pager`) patterns, `Read(**/.env*)`, `Agent(...)`, the Slack
-MCP denies and `ask: Bash(dangerouslyDisableSandbox:true)` are not mirrored;
-auto review handles those.
-
-Deploys are stopped by the Claude Code sandbox's network allowlist, a
-human approval for every unsandboxed retry, and auto mode classifier rules,
-not by a list of CLI names. See
-[Claude Code sandbox and deploy guard](docs/claude-sandbox.md)
-([日本語](docs/claude-sandbox.ja.md)).
-
-When the Claude Code deny/ask lists change, update the rules file and
+When the Claude Code deny/ask lists change, update
+`private_dot_codex/rules/claude-parity.rules` and
 `tests/test_codex_rules.py` too. Codex's own "always allow" choices keep going
 to the unmanaged `~/.codex/rules/default.rules`.
 
@@ -213,6 +183,35 @@ Activate after reviewing the build. System activation must run as root, so
 sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 ```
 
+
+### Weekly dependency updates
+
+The [Renovate workflow](.github/workflows/renovate.yml) runs on Mondays at
+04:23 UTC (13:23 JST). When Nix inputs change, it opens one PR refreshing
+`flake.lock`. All PRs require a manual merge.
+
+1. [Register a private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
+   dedicated to Renovate, with webhooks disabled. Set these repository permissions:
+   - **Contents** and **Pull requests** to **Read and write** for update branches and PRs.
+   - **Issues** to **Read and write** for Renovate's configuration issue and PR comments.
+   - **Commit statuses** to **Read and write** for artifact update status reporting.
+   - **Administration** and **Checks** to **Read-only** for branch protection and check results.
+   - **Metadata** to **Read-only** (granted automatically).
+2. Install the App on **Only select repositories** and select only
+   `mRshly/dotfiles`. Generate a private key. In the repository's **Settings →
+   Secrets and variables → Actions**, set `RENOVATE_APP_CLIENT_ID` as a
+   variable using the App's Client ID and `RENOVATE_APP_PRIVATE_KEY` as a
+   secret using the full PEM contents.
+3. Once the workflow and configuration are on the default branch, select
+   **Actions → Renovate → Run workflow** on that branch. Leave **Preview
+   updates without writing to GitHub** enabled for the first run. Check the
+   logs for a single Nix lock-file maintenance candidate and
+   any artifact errors. An up-to-date lockfile can produce no diff. To open
+   update PRs immediately, dispatch again with the preview option off.
+
+Before merging a Nix update PR, check out its branch on an Apple Silicon Mac
+and run the two commands under **Daily build without activating** above.
+Review the `flake.lock` diff and the build result before merging.
 
 ### Fish plugins (not yet in Nix)
 
@@ -257,8 +256,6 @@ npm / PyPI, Homebrew, or code fetched at run time. Supply chain attacks
 (malicious releases, compromised maintainer accounts, install-script worms)
 mostly come in through those gaps.
 
-- [Claude Code sandbox and deploy guard](docs/claude-sandbox.md) ([日本語](docs/claude-sandbox.ja.md)) covers what the sandbox allows, how deploys are stopped, and how to add an allowed host.
-
 ### Daily
 
 - **Build before switch, and review what changed.**
@@ -287,8 +284,9 @@ mostly come in through those gaps.
 
 ### Weekly
 
-- Update this flake: `nix flake update`, then build, `diff-closures` and switch
-  as above. Commit `flake.lock` separately so a bad update is easy to revert
+- When Renovate is enabled, review its `flake.lock` PR. For a manual update,
+  run `nix flake update`. Build, run `diff-closures` and switch as above.
+  Keep `flake.lock` in a separate commit so a bad update is easy to revert
   (`sudo darwin-rebuild --rollback` also works).
 - Update each active project: `nix flake update` or `devbox update`, review and
   commit the lockfile. Old nixpkgs revisions keep unpatched CVEs.

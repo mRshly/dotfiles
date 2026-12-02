@@ -1,7 +1,8 @@
 # リポジトリ管理用ファイル。ホームディレクトリへの適用対象ではない。
 # apm は ~/.apm/apm.yml (symlink) 経由で参照され、apm install -g が配置する。
+.github
+.github/**
 apm
-docs
 flake.lock
 flake.nix
 nix

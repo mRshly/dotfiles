@@ -1,0 +1,47 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["nix"],
+  "includePaths": [
+    "flake.nix",
+    "flake.lock"
+  ],
+  "automerge": false,
+  "dependencyDashboard": {
+    "enabled": false
+  },
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
+  "nix": {
+    "enabled": true,
+    "lockFileMaintenance": {
+      "enabled": true,
+      "schedule": ["at any time"]
+    }
+  },
+  "packageRules": [
+    {
+      "description": "Refresh Nix inputs together through lock file maintenance",
+      "matchManagers": ["nix"],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch",
+        "pin",
+        "pinDigest",
+        "digest",
+        "lockfileUpdate",
+        "rollback",
+        "bump",
+        "replacement"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Give the weekly Nix refresh first use of available PR slots",
+      "matchManagers": ["nix"],
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "prPriority": 1
+    }
+  ]
+}

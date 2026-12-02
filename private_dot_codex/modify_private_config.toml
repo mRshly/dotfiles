@@ -18,7 +18,6 @@
   - Herdr のソケットへの接続を許可する。Codex はソケットの許可を
     ネットワークのプロキシで扱うので、features.network_proxy と
     network.enabled が要る。宛先 (domains) は書かないので、外へは出られない。
-  詳しくは docs/claude-sandbox.md の Codex の節。
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
 {{- $taskData := joinPath $home ".local/share/task" -}}
