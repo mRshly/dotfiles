@@ -14,7 +14,6 @@ dependencies:
   apm:
     # symlink 先なので chezmoi テンプレートは使えない。ユーザースコープは
     # 絶対パスか ~/ 形式のみ受け付ける。
-    - path: ~/.local/share/chezmoi/apm/skills/devbox
     - path: ~/.local/share/chezmoi/apm/skills/taskwarrior
     - git: ssh://git@github.com/mRshly/skills.git
       ref: main
