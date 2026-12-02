@@ -43,12 +43,9 @@ jobs:
           client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
           # With owner and repositories omitted, the token covers this repository only.
-          permission-administration: read
-          permission-checks: read
           permission-contents: write
-          permission-issues: write
+          permission-issues: read
           permission-pull-requests: write
-          permission-statuses: write
 
       - name: Run Renovate
         env:

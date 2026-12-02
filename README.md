@@ -193,10 +193,9 @@ The [Renovate workflow](.github/workflows/renovate.yml) runs on Mondays at
 1. [Register a private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
    dedicated to Renovate, with webhooks disabled. Set these repository permissions:
    - **Contents** and **Pull requests** to **Read and write** for update branches and PRs.
-   - **Issues** to **Read and write** for Renovate's configuration issue and PR comments.
-   - **Commit statuses** to **Read and write** for artifact update status reporting.
-   - **Administration** and **Checks** to **Read-only** for branch protection and check results.
+   - **Issues** to **Read-only** for Renovate's repository initialization query.
    - **Metadata** to **Read-only** (granted automatically).
+   Check the Actions logs for configuration and lock-file update errors.
 2. Install the App on **Only select repositories** and select only
    `mRshly/dotfiles`. Generate a private key. In the repository's **Settings →
    Secrets and variables → Actions**, set `RENOVATE_APP_CLIENT_ID` as a

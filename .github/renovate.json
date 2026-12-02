@@ -12,6 +12,12 @@
   "vulnerabilityAlerts": {
     "enabled": false
   },
+  "statusCheckWhen": {
+    "artifactError": "never"
+  },
+  "statusCheckNames": {
+    "configValidation": null
+  },
   "nix": {
     "enabled": true,
     "lockFileMaintenance": {
