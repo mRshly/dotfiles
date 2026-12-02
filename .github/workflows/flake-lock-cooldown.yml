@@ -1,0 +1,44 @@
+name: Flake lock cooldown
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  flake-lock-cooldown:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Fetch the PR commit and detect lockfile changes
+        id: lockfile
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$HEAD_SHA"
+          changed_files=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- flake.lock)
+          if [[ -n "$changed_files" ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Nix
+        if: steps.lockfile.outputs.changed == 'true'
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          enable_kvm: false
+
+      - name: Check the proposed flake.lock
+        if: steps.lockfile.outputs.changed == 'true'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: nix run --no-update-lock-file .#check-update -- "$BASE_SHA" "$HEAD_SHA"

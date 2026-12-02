@@ -33,6 +33,28 @@
         };
     in
     {
+      apps = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-linux" ] (system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          app = name: command: description:
+            let
+              runner = pkgs.writeShellApplication {
+                inherit name;
+                runtimeInputs = [ pkgs.git pkgs.python3 ];
+                text = ''exec python3 ${./scripts/flake-update.py} ${command} "$@"'';
+              };
+            in
+            {
+              type = "app";
+              program = "${runner}/bin/${name}";
+              meta = { inherit description; };
+            };
+        in
+        {
+          update = app "update" "update" "Update flake.lock after a seven-day cooldown";
+          check-update = app "check-update" "check" "Check the cooldown between two Git commits";
+        });
+
       darwinConfigurations = {
         ShadowComet = mkDarwinConfiguration {
           hostModule = ./nix/hosts/ShadowComet;

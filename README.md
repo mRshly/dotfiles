@@ -190,6 +190,11 @@ The [Renovate workflow](.github/workflows/renovate.yml) runs on Mondays at
 04:23 UTC (13:23 JST). When Nix inputs change, it opens one PR refreshing
 `flake.lock`. All PRs require a manual merge.
 
+The [flake lock cooldown check](.github/workflows/flake-lock-cooldown.yml)
+compares the base and PR lockfiles. Changed inputs must have a `lastModified`
+timestamp at least seven days old. A failed check reports when the candidate
+becomes eligible. Rerun the failed job on the same PR commit after that time.
+
 1. [Register a private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
    dedicated to Renovate, with webhooks disabled. Set these repository permissions:
    - **Contents** and **Pull requests** to **Read and write** for update branches and PRs.
@@ -283,8 +288,11 @@ mostly come in through those gaps.
 
 ### Weekly
 
-- When Renovate is enabled, review its `flake.lock` PR. For a manual update,
-  run `nix flake update`. Build, run `diff-closures` and switch as above.
+- Review Renovate's `flake.lock` PR once `flake-lock-cooldown` passes. For a
+  manual update, run `nix run .#update` from the checkout with a current lockfile.
+  It generates the candidate outside the checkout and replaces `flake.lock` only
+  when the same seven-day check passes. Then build, run `diff-closures` and
+  switch as above.
   Keep `flake.lock` in a separate commit so a bad update is easy to revert
   (`sudo darwin-rebuild --rollback` also works).
 - Update each active project: `nix flake update` or `devbox update`, review and
