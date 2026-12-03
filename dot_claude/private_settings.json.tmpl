@@ -1,3 +1,10 @@
+{{- /*
+apm 0.38 は plugin 形式の依存を ~/.agents/plugins に置き、settings.json に
+宣言を書き足す。ここに同じ宣言が無いと chezmoi apply で消え、スキルが
+読み込まれなくなる。marketplace 名は ~/.apm の絶対パスの SHA-256 先頭 8 桁。
+apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせる。
+*/ -}}
+{{- $apmMarketplace := printf "apm-u-%s" (printf "%s/.apm" .chezmoi.homeDir | sha256sum | trunc 8) -}}
 {
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5"
@@ -82,7 +89,10 @@
     "bit-skills@bit-skills": true,
     "codex@openai-codex": true,
     "swift-lsp@claude-plugins-official": true,
-    "lua-lsp@claude-plugins-official": true
+    "lua-lsp@claude-plugins-official": true,
+    "explainer@{{ $apmMarketplace }}": true,
+    "mattpocock-skills@{{ $apmMarketplace }}": true,
+    "yomiyasu@{{ $apmMarketplace }}": true
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
@@ -101,6 +111,12 @@
       "source": {
         "source": "github",
         "repo": "bit-vcs/bit-skills"
+      }
+    },
+    "{{ $apmMarketplace }}": {
+      "source": {
+        "source": "directory",
+        "path": "{{ .chezmoi.homeDir }}/.agents/plugins"
       }
     }
   },
