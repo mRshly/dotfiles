@@ -46,6 +46,7 @@
     just
     lazydocker
     lazygit
+    macism
     neovim
     # nodejs は npm / npx / corepack も提供する。pnpm と yarn-berry は
     # shebang で自前の nodejs を絶対指定するので PATH の node には依存
