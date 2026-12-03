@@ -42,6 +42,7 @@
     gnupg
     gwq
     herdr
+    hunk
     just
     lazydocker
     lazygit
