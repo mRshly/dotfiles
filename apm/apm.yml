@@ -18,6 +18,9 @@ dependencies:
     - git: ssh://git@github.com/mRshly/skills.git
       ref: main
     - herdrdev/herdr/skills/herdr#ee5bfb5041bb3e4a49d591c72308aae3c81ecdde
+    # 本文は `hunk skill show` が返すポインタ版。全文版 (packages/hunk/skills)
+    # と違い、nixpkgs の hunk を更新しても手順が CLI の版とずれない。
+    - modem-dev/hunk/.agents/skills/hunk-review#03f7ea41946da29e6e814165af70247fdca03912
     - mizchi/skills/retrospective-codify#ab4eb2f7a92a13fb37c225ab427f2f492143ace1
     # Frontend: frontend-review-* と、frontend-review-weekly が呼ぶ観点別
     # サブスキル (*-expert)。各スキルは依存を宣言しないので全部並べる。
