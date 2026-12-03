@@ -5,7 +5,7 @@ return {
     event = { "InsertEnter", "CmdlineEnter" },
     opts = {
       mode = "fixed",
-      macos = { default_im = "com.apple.keylayout.ABC" },
+      macos = { default_im = "jp.monokakido.inputmethod.Kawasemi4.Roman" },
     },
   },
 }
