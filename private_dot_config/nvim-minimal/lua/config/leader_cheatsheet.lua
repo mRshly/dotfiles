@@ -3,6 +3,8 @@
 -- A key sequence that starts with <leader> in Normal mode counts once when it runs a
 -- mapping and the gap between two adjacent keys exceeded `threshold_ms` at least once.
 -- Sequences typed quickly, cancelled with <Esc>, or matching no mapping are not counted.
+-- A recorded mapping is dropped from the list once it is typed quickly `forget_after`
+-- times in a row; a hesitant run in between starts that streak over.
 --
 -- Keys are read with vim.on_key, so this works with which-key's getchar loop. which-key
 -- replays the finished sequence with feedkeys("t"), which on_key also sees, but the replay
@@ -14,10 +16,11 @@ local ESC = vim.keycode("<Esc>")
 
 local opts = {
   threshold_ms = 800,
+  forget_after = 3,
   file = vim.fn.stdpath("state") .. "/leader-cheatsheet.json",
 }
 
----@type table<string, { desc: string, count: integer }>?
+---@type table<string, { desc: string, count: integer, streak?: integer }>?
 local counts
 
 ---@class LeaderSeq
@@ -82,21 +85,31 @@ local function leader_maps(leader)
   return maps
 end
 
-local function record(keys, desc)
+--- Count a hesitant run, or advance the quick-run streak of a recorded mapping.
+local function record(keys, desc, slow)
   local c = load()
   local name = label(keys)
-  local entry = c[name] or { desc = desc, count = 0 }
-  entry.desc = desc ~= "" and desc or entry.desc
-  entry.count = entry.count + 1
-  c[name] = entry
+  local entry = c[name]
+  if slow then
+    entry = entry or { desc = desc, count = 0 }
+    entry.desc = desc ~= "" and desc or entry.desc
+    entry.count = entry.count + 1
+    entry.streak = 0
+    c[name] = entry
+  elseif entry then
+    entry.streak = (entry.streak or 0) + 1
+    if entry.streak >= opts.forget_after then
+      c[name] = nil
+    end
+  else
+    return -- quick run of a mapping that was never recorded
+  end
   save()
 end
 
---- Finish `keys` (which must be an exact mapping) and count it when typed slowly.
+--- Finish `keys` (which must be an exact mapping) and record how it was typed.
 local function finish(keys, slow)
-  if slow then
-    record(keys, seq.maps[keys])
-  end
+  record(keys, seq.maps[keys], slow)
   seq = nil
 end
 
@@ -173,15 +186,32 @@ function M.show()
     lines[#lines + 1] = ("%s  %s  %d回"):format(pad(it.keys, kw), pad(it.desc, dw), it.count)
   end
 
-  vim.cmd("botright " .. math.min(#lines, 15) .. "new")
-  local buf = vim.api.nvim_get_current_buf()
+  local width = 0
+  for _, l in ipairs(lines) do
+    width = math.max(width, vim.fn.strdisplaywidth(l))
+  end
+  local buf = vim.api.nvim_create_buf(false, true) -- unlisted scratch buffer, wiped on hide
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].buftype = "nofile"
   vim.bo[buf].bufhidden = "wipe"
-  vim.bo[buf].swapfile = false
   vim.bo[buf].modifiable = false
-  vim.api.nvim_buf_set_name(buf, "LeaderCheatsheet")
-  vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = buf, desc = "Close cheatsheet" })
+  local height = math.min(#lines, math.max(1, vim.o.lines - 6))
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    width = math.min(width, vim.o.columns - 4),
+    height = height,
+    row = math.floor((vim.o.lines - height) / 2) - 1,
+    col = math.floor((vim.o.columns - width) / 2),
+    style = "minimal",
+    border = "rounded",
+    title = " LeaderCheatsheet ",
+    title_pos = "center",
+    footer = " q: close ",
+    footer_pos = "right",
+  })
+  -- nowait: close at once even if some other mapping starts with q.
+  vim.keymap.set("n", "q", function()
+    vim.api.nvim_win_close(win, true)
+  end, { buffer = buf, nowait = true, desc = "Close cheatsheet" })
 end
 
 ---@param o? { threshold_ms?: integer, file?: string }
