@@ -69,11 +69,7 @@
       "discord"
       "display-pilot"
       "firefox"
-      "font-hackgen"
-      "font-hackgen-nerd"
-      "font-intel-one-mono"
-      "font-noto-color-emoji"
-      "font-noto-emoji"
+      # フォントは nix/darwin/common.nix の fonts.packages で管理する。
       "foobar2000"
       "ghostty"
       "google-chrome"

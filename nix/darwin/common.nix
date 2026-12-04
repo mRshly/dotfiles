@@ -13,6 +13,19 @@
     vim
   ];
 
+  # /Library/Fonts/Nix Fonts にコピーされる。版は flake.lock で固定され、
+  # ホスト間で揃う。WezTerm と Ghostty が参照するファミリー名と対応させている。
+  fonts.packages = with pkgs; [
+    intel-one-mono # "Intel One Mono"（WezTerm と Ghostty の主フォント）
+    hackgen-font # "HackGen Console"（Ghostty の日本語フォールバック）
+    hackgen-nf-font # "HackGen Console NF"（WezTerm の日本語フォールバック）
+    # "Symbols Nerd Font Mono"。WezTerm 同梱の版は古く、nvim-web-devicons の
+    # 新しいグリフ（css の U+E6B8、yaml の U+E8EB など）を持たない。
+    nerd-fonts.symbols-only
+    noto-fonts-color-emoji # "Noto Color Emoji"
+    noto-fonts-monochrome-emoji # "Noto Emoji"
+  ];
+
   # users.knownUsers に含まれないユーザーの shell 設定は黙って無視される。
   users.knownUsers = [ username ];
   users.users.${username} = {
