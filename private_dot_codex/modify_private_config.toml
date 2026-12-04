@@ -7,22 +7,22 @@
   - 1 つでも食い違えば toToml で全体を書き出し直す (管理しないキーは残る)。
     古いテーブルを取り除く必要があり、差分だけを書き換えると壊れやすいため。
     書き直しは揃うまでの 1 回だけで、以降は上の通りそのまま返す。
-  - herdr-worker の profile は丸ごと保証する。サンドボックスの境界なので、
-    手で足された宛先などを残さない。
+  - workspace-herdr の profile は丸ごと保証する。サンドボックスの境界なので、
+    手で足された宛先などを残さない。chief-worker 構成で使っていた旧名の
+    herdr-worker profile は取り除く。
   chezmoi re-add は使わないこと (マシン固有の状態を取り込んでしまう)。
 
   サンドボックスは permission profile で指定する。旧来の sandbox_mode /
   [sandbox_workspace_write] と併用すると profile が無視されるので取り除く。
   - extends = ":workspace" が旧 workspace-write に当たる。
-  - Taskwarrior の DB は worktree の外にあるため書き込みを許可する。
   - Herdr のソケットへの接続を許可する。Codex はソケットの許可を
     ネットワークのプロキシで扱うので、features.network_proxy と
     network.enabled が要る。宛先 (domains) は書かないので、外へは出られない。
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
-{{- $taskData := joinPath $home ".local/share/task" -}}
 {{- $herdrSock := joinPath $home ".config/herdr/herdr.sock" -}}
-{{- $profileName := "herdr-worker" -}}
+{{- $profileName := "workspace-herdr" -}}
+{{- $legacyProfile := "herdr-worker" -}}
 {{- /*
   承認モードを Claude Code の defaultMode: "auto" に揃える。
   on-request + auto_review は `codex --approve-for-me` と同じで、承認要求を
@@ -36,7 +36,6 @@
       "web_search" "live" -}}
 {{- $profile := dict
       "extends" ":workspace"
-      "filesystem" (dict $taskData "write")
       "network" (dict "enabled" true "unix_sockets" (dict $herdrSock "allow")) -}}
 {{- $cfg := dict -}}
 {{- if .chezmoi.stdin -}}
@@ -59,6 +58,9 @@
 {{- if ne (toJson (get $perms $profileName)) (toJson $profile) -}}
 {{-   $ok = false -}}
 {{- end -}}
+{{- if hasKey $perms $legacyProfile -}}
+{{-   $ok = false -}}
+{{- end -}}
 {{- if $ok -}}
 {{ .chezmoi.stdin }}
 {{- else -}}
@@ -69,6 +71,7 @@
 {{-   $_ = unset $cfg "sandbox_workspace_write" -}}
 {{-   $_ = set $features "network_proxy" true -}}
 {{-   $_ = set $cfg "features" $features -}}
+{{-   $_ = unset $perms $legacyProfile -}}
 {{-   $_ = set $perms $profileName $profile -}}
 {{-   $_ = set $cfg "permissions" $perms -}}
 {{ toToml $cfg }}

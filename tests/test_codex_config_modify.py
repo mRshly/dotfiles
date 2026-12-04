@@ -7,9 +7,9 @@ TEMPLATE = (
     Path(__file__).parents[1] / "private_dot_codex" / "modify_private_config.toml"
 )
 HOME = Path.home()
-TASK_DATA = str(HOME / ".local/share/task")
 HERDR_SOCK = str(HOME / ".config/herdr/herdr.sock")
-PROFILE = "herdr-worker"
+PROFILE = "workspace-herdr"
+LEGACY_PROFILE = "herdr-worker"
 TOP = {
     "approval_policy": "on-request",
     "approvals_reviewer": "auto_review",
@@ -18,7 +18,6 @@ TOP = {
 }
 WANT_PROFILE = {
     "extends": ":workspace",
-    "filesystem": {TASK_DATA: "write"},
     "network": {"enabled": True, "unix_sockets": {HERDR_SOCK: "allow"}},
 }
 
@@ -45,6 +44,7 @@ class CodexConfigModifyTests(unittest.TestCase):
         self.assertNotIn("sandbox_workspace_write", cfg)
         self.assertIs(cfg["features"]["network_proxy"], True)
         self.assertEqual(cfg["permissions"][PROFILE], WANT_PROFILE)
+        self.assertNotIn(LEGACY_PROFILE, cfg["permissions"])
         # 2 回目の apply では何も変えない (chezmoi status が汚れない)。
         self.assertEqual(render(out), out)
         return cfg
@@ -59,7 +59,7 @@ class CodexConfigModifyTests(unittest.TestCase):
             "[tui]\n"
             'theme = "a"\n\n'
             "[sandbox_workspace_write]\n"
-            f'writable_roots = ["{TASK_DATA}"]\n'
+            'writable_roots = ["/tmp/x"]\n'
         )
         cfg = self.assert_converged(live)
         # 管理しないキーとテーブルは残す。
@@ -92,6 +92,15 @@ class CodexConfigModifyTests(unittest.TestCase):
             'domains = { "example.com" = "allow" }\n'
         )
         # 管理する profile は丸ごと保証する。足された宛先は消える。
+        self.assert_converged(live)
+
+    def test_removes_legacy_worker_profile(self):
+        live = (
+            f"[permissions.{LEGACY_PROFILE}]\n"
+            'extends = ":workspace"\n\n'
+            f"[permissions.{LEGACY_PROFILE}.filesystem]\n"
+            '"/tmp/task" = "write"\n'
+        )
         self.assert_converged(live)
 
     def test_leaves_converged_file_byte_identical(self):

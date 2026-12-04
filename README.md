@@ -70,7 +70,7 @@ Restart Codex, open `/hooks`, and trust the new `SessionStart` hook.
 Claude Code's `worktree.baseRef` is `head`: a worktree made with
 `EnterWorktree` starts from the local HEAD instead of `origin/<default>`.
 With the default (`fresh`), unpushed local commits are missing from the
-worktree, and a worker can start from the wrong base without noticing.
+worktree, and a session can start from the wrong base without noticing.
 
 ## Agent skills: apm
 
@@ -79,9 +79,10 @@ Skills for Claude Code and Codex are managed by
 
 - `apm/apm.yml` is the manifest. `~/.apm/apm.yml` is a chezmoi symlink to it,
   so `apm install -g <pkg>` edits the file in this repository.
-- `apm/skills/<name>/` holds the skills written here. The `apm/` directory is
-  in `.chezmoiignore`; apm copies each skill to `~/.claude/skills/<name>`
-  (Claude Code) and `~/.agents/skills/<name>` (Codex).
+- `apm/skills/<name>/` is where skills written in this repository go (there
+  are none at the moment). The `apm/` directory is in `.chezmoiignore`; apm
+  copies each skill to `~/.claude/skills/<name>` (Claude Code) and
+  `~/.agents/skills/<name>` (Codex).
 - `run_onchange_after_apm-install.sh.tmpl` runs `apm install -g` on
   `chezmoi apply` whenever the manifest or a skill changes. A skill removed
   from the manifest is removed from both targets.
@@ -91,8 +92,9 @@ Skills for Claude Code and Codex are managed by
 in the manifest to a commit SHA (`owner/repo/path#<sha>`) so both hosts resolve
 the same content.
 
-The private `mRshly/skills` bundle tracks `main` over SSH and installs every
-skill under `skills/`. To fetch new skills or changes from that repository on
+The private `mRshly/skills` bundle tracks `main` over SSH and installs only
+the skills named in its `skills:` list; a skill added to the bundle is not
+deployed until it is added there. To fetch new skills or changes from that repository on
 an existing machine, run `apm update -g mRshly/skills`. APM records the
 resolved commit in the local lockfile.
 
@@ -114,20 +116,6 @@ and a `.gitignore` entry here, and it probes the remote owner's
 Do not put skills directly in `~/.claude/skills` or `~/.agents/skills` with the
 same name as an apm skill: apm refuses to overwrite unmanaged files.
 
-## Taskwarrior: shared task board for herdr agents
-
-Taskwarrior 3 is configured by Home Manager (`nix/home/programs/taskwarrior.nix`).
-The generated config is `~/.config/task/home-manager-taskrc`, included from the
-mutable `~/.config/task/taskrc`; data lives in `~/.local/share/task`.
-
-- `uda.agent` holds the herdr agent name (`agent:human` for the human).
-- `task board` lists pending tasks with their assignee.
-- `apm/skills/taskwarrior/SKILL.md` defines the claim / annotate /
-  handoff protocol, deployed by [apm](#agent-skills-apm).
-
-Name agents in herdr (`herdr agent rename <pane> <name>`) before assigning
-tasks to them; the skill uses that name as the assignee.
-
 ## Codex config.toml
 
 Codex writes runtime state (project trust, `hooks.state` hashes, marketplace
@@ -139,7 +127,9 @@ it rewrites the whole file with `toToml`: keys it does not manage keep their
 values, but their order and indentation change. Add shared settings to that
 template; never `chezmoi re-add ~/.codex/config.toml`.
 
-`private_dot_codex/worker.config.toml` manages the Herdr worker profile.
+The default permission profile, `workspace-herdr`, is the workspace sandbox
+plus access to the herdr socket. The template removes the old `herdr-worker`
+profile from the Herdr chief-worker setup.
 
 Tests run with a Python that has `tomllib` (the system `python3` is 3.9):
 

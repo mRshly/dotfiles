@@ -12,11 +12,11 @@ version: 1.0.0
 targets: [claude, codex]
 dependencies:
   apm:
-    # symlink 先なので chezmoi テンプレートは使えない。ユーザースコープは
-    # 絶対パスか ~/ 形式のみ受け付ける。
-    - path: ~/.local/share/chezmoi/apm/skills/taskwarrior
+    # herdr-chief-of-staff は chief-worker 構成をやめたので入れない。
+    # バンドルに足したスキルはここに書くまで配置されない。
     - git: ssh://git@github.com/mRshly/skills.git
       ref: main
+      skills: [paki-pr, skill-authoring, tips-to-notes]
     - herdrdev/herdr/skills/herdr#ee5bfb5041bb3e4a49d591c72308aae3c81ecdde
     # 本文は `hunk skill show` が返すポインタ版。全文版 (packages/hunk/skills)
     # と違い、nixpkgs の hunk を更新しても手順が CLI の版とずれない。

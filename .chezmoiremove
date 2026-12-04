@@ -1,0 +1,3 @@
+# chezmoi の管理から外したファイル。apply 時に対象から削除する。
+# Herdr worker 用の Codex 設定層 (chief-worker 構成の廃止で不要)。
+.codex/worker.config.toml
