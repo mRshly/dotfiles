@@ -79,6 +79,11 @@
       if test -e ~/.orbstack/shell/init2.fish
           source ~/.orbstack/shell/init2.fish
       end
+
+      # rex
+      if set -q REX_BIN_DIR
+          fish_add_path --path --prepend --move $REX_BIN_DIR
+      end
     '';
   };
 }
