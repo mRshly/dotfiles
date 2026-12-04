@@ -11,6 +11,7 @@ opt.splitright = true
 opt.splitbelow = true
 opt.wrap = false
 opt.list = true
+opt.cmdheight = 0 -- cmdline floats (noice.nvim); no line reserved at the bottom
 
 -- Indent
 opt.expandtab = true

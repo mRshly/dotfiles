@@ -12,6 +12,15 @@ return {
         highlights.LeapLabelPrimary  = { fg = colors.orange,  bold = true }
         highlights.LeapLabelSecondary = { fg = colors.magenta, bold = true }
 
+        -- hand-written statusline (lua/config/statusline.lua)
+        highlights.StlModeNormal = { fg = colors.base03, bg = colors.blue, bold = true }
+        highlights.StlModeInsert = { fg = colors.base03, bg = colors.green, bold = true }
+        highlights.StlModeVisual = { fg = colors.base03, bg = colors.magenta, bold = true }
+        highlights.StlModeReplace = { fg = colors.base03, bg = colors.red, bold = true }
+        highlights.StlModeCommand = { fg = colors.base03, bg = colors.yellow, bold = true }
+        highlights.StlGit = { fg = colors.base1, bg = colors.base02 }
+        highlights.StlWorktree = { fg = colors.base03, bg = colors.cyan, bold = true }
+
         -- mini.nvim (mini.surround, mini.statusline etc.)
         highlights.MiniSurround      = { fg = colors.base01, bg = colors.yellow }
         highlights.MiniStatuslineModeNormal  = { fg = colors.base03, bg = colors.blue,   bold = true }
