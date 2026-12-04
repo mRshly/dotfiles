@@ -141,45 +141,40 @@ local function path(winid, buf)
   end
 end
 
--- Nerd Font glyphs per filetype. Keeping this table current is exactly the chore
--- that icon plugins (mini.icons, nvim-web-devicons) take over.
-local icons = {
-  lua = "\u{e620}",
-  python = "\u{e606}",
-  javascript = "\u{e74e}",
-  typescript = "\u{e628}",
-  json = "\u{e60b}",
-  markdown = "\u{e609}",
-  nix = "\u{f313}",
-  sh = "\u{e795}",
-  bash = "\u{e795}",
-  zsh = "\u{e795}",
-  fish = "\u{e795}",
-  toml = "\u{e6b2}",
-  yaml = "\u{e6a8}",
-  rust = "\u{e7a8}",
-  go = "\u{e627}",
-  html = "\u{e736}",
-  css = "\u{e749}",
-  vim = "\u{e62b}",
-  gitcommit = "\u{e702}",
-  dockerfile = "\u{f308}",
-}
+-- Icons come from nvim-web-devicons (lua/plugins/devicons.lua); it replaced a
+-- hand-written table of 20 filetypes. Its highlight groups (DevIconLua, ...) only
+-- set a foreground, which would drop the statusline background, so each one is
+-- combined with StatusLine's background into a cached StlIcon* group.
+local icon_hl = {}
 
--- Files Neovim assigns no filetype to (e.g. *.log) are matched by extension.
-local ext_icons = {
-  log = "\u{f15c}",
-  txt = "\u{f15c}",
-}
+local function statusline_hl(group)
+  if not icon_hl[group] then
+    local fg = vim.api.nvim_get_hl(0, { name = group, link = false }).fg
+    local bg = vim.api.nvim_get_hl(0, { name = "StatusLine", link = false }).bg
+    icon_hl[group] = "Stl" .. group
+    vim.api.nvim_set_hl(0, icon_hl[group], { fg = fg, bg = bg })
+  end
+  return icon_hl[group]
+end
 
 local function filetype(buf)
   local ft = vim.bo[buf].filetype
-  local ext = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":e")
-  local label = ft ~= "" and ft or ext
+  local name = vim.api.nvim_buf_get_name(buf)
+  local ext = vim.fn.fnamemodify(name, ":e")
+  local label = ft ~= "" and ft or ext -- e.g. *.log has no filetype
   if label == "" then
     return ""
   end
-  return string.format("%s %s", icons[ft] or ext_icons[ext] or "\u{f15b}", label)
+  local ok, devicons = pcall(require, "nvim-web-devicons")
+  if not ok then
+    return label
+  end
+  -- By file name first (Makefile, .gitignore, *.log), then by filetype.
+  local icon, group = devicons.get_icon(vim.fs.basename(name), ext)
+  if not icon then
+    icon, group = devicons.get_icon_by_filetype(ft, { default = true })
+  end
+  return string.format("%%#%s#%s%%* %s", statusline_hl(group), icon, label)
 end
 
 ---------------------------------------------------------------------------
@@ -212,6 +207,14 @@ function M.setup()
   vim.o.showcmdloc = "statusline"
   vim.o.showmode = false -- the mode is shown in the statusline instead
   vim.o.statusline = "%!v:lua.require'config.statusline'.render()"
+
+  -- A colorscheme change clears highlights: rebuild the combined icon groups.
+  vim.api.nvim_create_autocmd("ColorScheme", {
+    group = vim.api.nvim_create_augroup("StatuslineIcons", { clear = true }),
+    callback = function()
+      icon_hl = {}
+    end,
+  })
 
   vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained", "DirChanged" }, {
     group = vim.api.nvim_create_augroup("StatuslineGit", { clear = true }),
