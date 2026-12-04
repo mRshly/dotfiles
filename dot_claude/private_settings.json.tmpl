@@ -7,7 +7,8 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
 {{- $apmMarketplace := printf "apm-u-%s" (printf "%s/.apm" .chezmoi.homeDir | sha256sum | trunc 8) -}}
 {
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5",
+    "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.homeDir }}/.claude/mods/explain-ask"
   },
   "permissions": {
     "allow": [

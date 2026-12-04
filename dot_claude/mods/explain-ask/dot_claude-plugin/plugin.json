@@ -1,0 +1,5 @@
+{
+  "name": "explain-ask",
+  "version": "0.1.0",
+  "description": "Bash の承認ダイアログの上に、そのコマンドが何をするかを日本語で表示する"
+}
