@@ -65,7 +65,6 @@
       "arduino-ide"
       "brave-browser"
       "cmux"
-      "cursor"
       "discord"
       "display-pilot"
       "firefox"
