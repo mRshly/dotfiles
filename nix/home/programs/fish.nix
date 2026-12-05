@@ -54,7 +54,6 @@
       set -gx MANPAGER "sh -c 'sed -u -e \"s/\\x1B\[[0-9;]*m//g; s/.\\x08//g\" | bat -p -lman'"
       set -gx EDITOR nvim
       fish_add_path -a ~/Applications/Ghostty.app/Contents/MacOS/
-      fish_add_path -p ~/.orbstack/bin
 
       # Homebrew
       # homebrew.enableFishIntegration を false にしたため brew shellenv は
@@ -75,10 +74,6 @@
       # devbox はプロジェクト単位 (devbox shell / run, CI) でのみ使い、
       # devbox global は使わない方針。shellenv の出力形式は bash と nushell
       # のみで fish 用が無く、source すると構文エラーになるため統合しない。
-
-      if test -e ~/.orbstack/shell/init2.fish
-          source ~/.orbstack/shell/init2.fish
-      end
 
       # rex
       if set -q REX_BIN_DIR

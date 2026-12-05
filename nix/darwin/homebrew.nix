@@ -74,7 +74,6 @@
       "ghostty"
       "google-chrome"
       "obsidian"
-      "orbstack"
       "raycast"
       "rectangle"
       "spotify"
