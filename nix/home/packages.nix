@@ -43,7 +43,6 @@
     herdr
     hunk
     just
-    lazydocker
     lazygit
     macism
     neovim
