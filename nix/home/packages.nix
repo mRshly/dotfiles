@@ -31,7 +31,6 @@
     commitizen
     curl
     devbox
-    difftastic
     eza
     fd
     fzf

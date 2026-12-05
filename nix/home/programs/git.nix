@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, pkgs, ... }:
 
 {
   programs.git = {
@@ -14,6 +14,28 @@
         keepBackup = false;
         nvimdiff.layout = "LOCAL,BASE,REMOTE /MERGED";
       };
+      diff.tool = "difftastic";
+      difftool = {
+        prompt = false;
+        difftastic.cmd = ''${lib.getExe pkgs.difftastic} "$LOCAL" "$REMOTE"'';
+      };
+      pager.difftool = true;
+      alias = {
+        dft = "-c diff.external=difft diff";
+        dl = "-c diff.external=difft log -p --ext-diff";
+        ds = "-c diff.external=difft show --ext-diff";
+      };
     };
   };
+
+  programs.delta = {
+    enable = true;
+    enableGitIntegration = true;
+    options = {
+      navigate = true;
+      line-numbers = true;
+    };
+  };
+
+  programs.difftastic.enable = true;
 }

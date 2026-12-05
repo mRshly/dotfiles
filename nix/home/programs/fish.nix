@@ -17,6 +17,13 @@
         fish_vi_key_bindings insert
       '';
 
+      git = {
+        wraps = "git";
+        body = ''
+          GIT_EXTERNAL_DIFF=difft command git $argv
+        '';
+      };
+
       # Starship transient prompt
       starship_transient_prompt_func = ''
         echo
