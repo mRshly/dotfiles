@@ -1,5 +1,10 @@
-# Tools
+# 開発スタイル
 
-- Content search: Use `rg` (ripgrep) instead of `grep`
-- File search: Use `fd` instead of `find`
+- 契約によるプログラミングを行う
+- 関心の分離を意識する
+- コメントが不要となるようなコーディングを行う
 
+# ツール
+
+- 内容検索: `grep` ではなく `rg` (ripgrep) を使う
+- ファイル検索: `find` ではなく `fd` を使う

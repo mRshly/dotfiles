@@ -1,14 +1,23 @@
-# Tools
+# 開発スタイル
 
-- Content search: Use `rg` (ripgrep) instead of `grep`
-- File search: Use `fd` instead of `find`
-- Git staging: name the paths (`git add <path>...`); never use `git add -A` or `git add .` (reason: both are denied in the settings, so a commit command that uses them stops an unattended run)
-- Partial staging without `git add -p`: write the exact content you want
-  staged into the index (`git hash-object -w <file>`, then
-  `git update-index --cacheinfo 100644,<blob>,<path>`), then check both
-  `git diff --cached` and `git diff` (reason: a `-U0` patch applied with
-  `git apply --cached --unidiff-zero` put hunks in the wrong place)
-- Worktree-isolated sessions: run multi-step shell work as a script file
-  that takes paths as arguments (reason: compound commands, `cd`, and
-  `git -C` to the main checkout are refused when the harness cannot verify
-  that they stay inside the worktree)
+- 契約によるプログラミングを行う
+- 関心の分離を意識する
+- コメントが不要となるようなコーディングを行う
+
+# ツール
+
+- 内容検索: `grep` ではなく `rg` (ripgrep) を使う
+- ファイル検索: `find` ではなく `fd` を使う
+- Git のステージング: パスを明示する (`git add <path>...`). `git add -A` や
+  `git add .` は使わない (理由: どちらも settings で拒否されているため,
+  これらを含む commit コマンドは無人実行を止めてしまう)
+- `git add -p` を使わない部分ステージング: ステージしたい内容そのものを
+  index に書き込み (`git hash-object -w <file>` の後に
+  `git update-index --cacheinfo 100644,<blob>,<path>`), その後
+  `git diff --cached` と `git diff` の両方を確認する (理由: `-U0` のパッチを
+  `git apply --cached --unidiff-zero` で適用したところ, hunk が誤った位置に
+  入った)
+- worktree で隔離されたセッション: 複数ステップのシェル作業は, パスを引数で
+  受け取るスクリプトファイルとして実行する (理由: 複合コマンド, `cd`,
+  メインのチェックアウトに対する `git -C` は, worktree 内に留まることを
+  ハーネスが検証できない場合に拒否される)
