@@ -35,5 +35,15 @@
     shell = pkgs.fish;
   };
 
+  # sudo の認証に Touch ID と Apple Watch を使う（/etc/pam.d/sudo_local に生成）。
+  # システム設定の「Apple Watch でロック解除」自体は宣言的に設定できないため手動で有効にする。
+  security.pam.services.sudo_local = {
+    touchIdAuth = true;
+    # Touch ID のない Mac（Mac mini など）でも Apple Watch で認証できるようにする。
+    watchIdAuth = true;
+    # herdr や tmux などのマルチプレクサ内でも認証できるようにする。
+    reattach = true;
+  };
+
   system.primaryUser = username;
 }
