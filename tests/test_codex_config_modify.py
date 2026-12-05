@@ -50,7 +50,26 @@ class CodexConfigModifyTests(unittest.TestCase):
         return cfg
 
     def test_creates_file_from_empty(self):
-        self.assert_converged("")
+        cfg = self.assert_converged("")
+        self.assertTrue(cfg["features"]["tui_extensions_statusline"])
+        self.assertEqual(
+            cfg["tui"]["status_line_provider"],
+            {"server": "codex_usage_statusline", "tool": "statusline"},
+        )
+        self.assertEqual(
+            cfg["mcp_servers"]["codex_usage_statusline"],
+            {"command": "python3", "args": [str(HOME / ".codex/usage-statusline.py")]},
+        )
+        self.assertEqual(
+            cfg["tui"]["status_line"],
+            [
+                "model-with-reasoning",
+                "current-dir",
+                "thread-name",
+                "five-hour-limit",
+                "weekly-limit",
+            ],
+        )
 
     def test_migrates_legacy_sandbox_settings(self):
         live = (
@@ -64,8 +83,17 @@ class CodexConfigModifyTests(unittest.TestCase):
         cfg = self.assert_converged(live)
         # 管理しないキーとテーブルは残す。
         self.assertEqual(cfg["model"], "x")
-        self.assertEqual(cfg["tui"], {"theme": "a"})
+        self.assertEqual(cfg["tui"]["theme"], "a")
         self.assertNotIn("approval_policy", cfg["tui"])
+
+    def test_appends_only_missing_usage_items(self):
+        cfg = self.assert_converged(
+            '[tui]\nstatus_line = ["weekly-limit", "git-branch"]\n'
+        )
+        self.assertEqual(
+            cfg["tui"]["status_line"],
+            ["weekly-limit", "git-branch", "five-hour-limit"],
+        )
 
     def test_overrides_conflicting_value(self):
         live = 'approval_policy = "never"\nmodel = "x"\n'

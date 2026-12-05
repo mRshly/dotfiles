@@ -37,13 +37,27 @@
 {{- $profile := dict
       "extends" ":workspace"
       "network" (dict "enabled" true "unix_sockets" (dict $herdrSock "allow")) -}}
+{{- $statusProvider := dict "server" "codex_usage_statusline" "tool" "statusline" -}}
+{{- $statusServer := dict "command" "python3" "args" (list (joinPath $home ".codex/usage-statusline.py")) -}}
 {{- $cfg := dict -}}
 {{- if .chezmoi.stdin -}}
 {{-   $cfg = fromToml .chezmoi.stdin -}}
 {{- end -}}
 {{- $features := get $cfg "features" | default dict -}}
 {{- $perms := get $cfg "permissions" | default dict -}}
+{{- $tui := get $cfg "tui" | default dict -}}
+{{- $mcpServers := get $cfg "mcp_servers" | default dict -}}
+{{- $statusLine := list "model-with-reasoning" "current-dir" "thread-name" -}}
+{{- if hasKey $tui "status_line" -}}
+{{-   $statusLine = get $tui "status_line" -}}
+{{- end -}}
 {{- $ok := true -}}
+{{- range list "five-hour-limit" "weekly-limit" -}}
+{{-   if not (has . $statusLine) -}}
+{{-     $statusLine = append $statusLine . -}}
+{{-     $ok = false -}}
+{{-   end -}}
+{{- end -}}
 {{- range $k, $v := $top -}}
 {{-   if ne (toString (get $cfg $k)) $v -}}
 {{-     $ok = false -}}
@@ -53,6 +67,11 @@
 {{-   $ok = false -}}
 {{- end -}}
 {{- if ne (toString (get $features "network_proxy")) "true" -}}
+{{-   $ok = false -}}
+{{- end -}}
+{{- if or (ne (toString (get $features "tui_extensions_statusline")) "true")
+           (ne (toJson (get $tui "status_line_provider")) (toJson $statusProvider))
+           (ne (toJson (get $mcpServers "codex_usage_statusline")) (toJson $statusServer)) -}}
 {{-   $ok = false -}}
 {{- end -}}
 {{- if ne (toJson (get $perms $profileName)) (toJson $profile) -}}
@@ -70,9 +89,15 @@
 {{-   $_ := unset $cfg "sandbox_mode" -}}
 {{-   $_ = unset $cfg "sandbox_workspace_write" -}}
 {{-   $_ = set $features "network_proxy" true -}}
+{{-   $_ = set $features "tui_extensions_statusline" true -}}
 {{-   $_ = set $cfg "features" $features -}}
 {{-   $_ = unset $perms $legacyProfile -}}
 {{-   $_ = set $perms $profileName $profile -}}
 {{-   $_ = set $cfg "permissions" $perms -}}
+{{-   $_ = set $tui "status_line" $statusLine -}}
+{{-   $_ = set $tui "status_line_provider" $statusProvider -}}
+{{-   $_ = set $cfg "tui" $tui -}}
+{{-   $_ = set $mcpServers "codex_usage_statusline" $statusServer -}}
+{{-   $_ = set $cfg "mcp_servers" $mcpServers -}}
 {{ toToml $cfg }}
 {{- end -}}
