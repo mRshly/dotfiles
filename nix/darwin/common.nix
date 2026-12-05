@@ -3,6 +3,7 @@
 {
   imports = [
     ./homebrew.nix
+    ./rex.nix
   ];
 
   nixpkgs.config.allowUnfree = true;
