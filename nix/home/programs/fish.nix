@@ -78,10 +78,6 @@
           bind -M insert \cr _atuin_search
       end
 
-      # devbox はプロジェクト単位 (devbox shell / run, CI) でのみ使い、
-      # devbox global は使わない方針。shellenv の出力形式は bash と nushell
-      # のみで fish 用が無く、source すると構文エラーになるため統合しない。
-
       # rex
       if set -q REX_BIN_DIR
           fish_add_path --path --prepend --move $REX_BIN_DIR
