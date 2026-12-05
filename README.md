@@ -216,6 +216,16 @@ curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fi
 fisher install jethrokuan/z patrickf1/fzf.fish edc/bass
 ```
 
+### Fish completions
+
+`nix/home/programs/fish-completions.nix` declares where completions for Nix and
+Homebrew tools come from. Nix packages ship their own and need no entry. The
+module adds Homebrew's `vendor_completions.d` to `fish_complete_path`. A tool
+that ships none, such as `op`, gets a `completions/<cmd>.fish` that runs its
+generator the first time fish completes it. Do not `source` completions in
+`config.fish`: Home Manager resets `fish_complete_path` at its end, which
+drops completions that are already loaded.
+
 ## Homebrew
 
 Homebrew is managed declaratively by the nix-darwin `homebrew` module in

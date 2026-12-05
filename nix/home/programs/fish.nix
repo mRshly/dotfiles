@@ -53,10 +53,6 @@
       end
       wezterm_osc7
 
-      if type -q op
-          op completion fish | source
-      end
-
       set -gx SSH_AUTH_SOCK $HOME/.1password/agent.sock
       set -gx MANPAGER "sh -c 'sed -u -e \"s/\\x1B\[[0-9;]*m//g; s/.\\x08//g\" | bat -p -lman'"
       set -gx EDITOR nvim
