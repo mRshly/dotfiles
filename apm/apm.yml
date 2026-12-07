@@ -12,6 +12,7 @@ version: 1.0.0
 targets: [claude, codex]
 dependencies:
   apm:
+    - readwiseio/readwise-skills/skills/readwise-cli#2d1ce9627c611d24f510dfc2e05a123fa509d2f6
     # herdr-chief-of-staff は chief-worker 構成をやめたので入れない。
     # バンドルに足したスキルはここに書くまで配置されない。
     - git: ssh://git@github.com/mRshly/skills.git

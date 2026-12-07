@@ -7,6 +7,7 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
 {{- $apmMarketplace := printf "apm-u-%s" (printf "%s/.apm" .chezmoi.homeDir | sha256sum | trunc 8) -}}
 {
   "env": {
+    "NODE_USE_ENV_PROXY": "1",
     "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5",
     "CLAUDE_CODE_PLUGIN_DIRS": "{{ .chezmoi.homeDir }}/.claude/mods/explain-ask"
   },
@@ -170,12 +171,15 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
         "index.crates.io",
         "static.crates.io",
         "proxy.golang.org",
-        "sum.golang.org"
+        "sum.golang.org",
+        "readwise.io",
+        "mcp2.readwise.io"
       ]
     },
     "filesystem": {
       "allowWrite": [
-        "{{ .chezmoi.homeDir }}/.cache/nix"
+        "{{ .chezmoi.homeDir }}/.cache/nix",
+        "{{ .chezmoi.homeDir }}/.readwise-cli.json"
       ]
     }
   },

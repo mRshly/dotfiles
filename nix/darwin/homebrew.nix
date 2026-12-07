@@ -56,6 +56,7 @@
       "prek"
       "dotenvx/brew/dotenvx"
       "k1low/tap/mo"
+      "readwise-cli"
     ];
 
     casks = [
