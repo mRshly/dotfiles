@@ -59,10 +59,12 @@ vulnix-scan   # 期待値: "No new advisories (0 known)."
 
 - GHSA-jg5c-8mvg-5wph / CVE-2026-145650 (CVSS 10.0, path traversal)。影響範囲は pnpm >=12.0.0 <12.10.0 で, `enable-global-virtual-store=true` のときに限る。
 - vulnix で検出できなかった理由: NVD が "Received" のままで CPE が無い。OSV と GitHub のグローバル DB も 2026-12-07 時点で未収録だった。pnpm リポジトリの advisories API と CVE の CNA レコード (`pkg:npm/pnpm`) にだけ載っていた。
-- 2026-12-07 時点の判断は「悪用できる条件にない」。global virtual store が未設定で, `~/Library/pnpm` も無く, `~/ghq` 配下のプロジェクトにも有効化しているものは無かった。別の Mac では改めて確認すること。
+- ShadowComet では 2026-12-07 時点で「悪用できる条件にない」と判断した。global virtual store が未設定で, `~/Library/pnpm` も無く, `~/ghq` 配下のプロジェクトにも有効化しているものは無かった。
+- ShadowMercury では条件が違った。設定は未定義 (`pnpm config get enable-global-virtual-store` が `undefined`) だが, `~/Library/pnpm/store/v11/links/` に 76 件があり, 最後の書き込みは 2026-10-27。同じ store の `projects/` には `pnpm dlx` のキャッシュ 3 件と `~/developer/nw2026` などのプロジェクト 4 件が登録されていた。当時の pnpm の版と, pnpm 12 での既定値は確かめていない。
+- 両方の Mac で入っている pnpm は 12.9.0 で, 緊急パッチは当てていない (overlay を当てない nixpkgs と store パスが同じ)。
 - nixpkgs master は 2026-12-07 時点でまだ 12.9.0 (Rust 版, generic-rust.nix)。
 - 対応の選択肢:
-  1. `enableGlobalVirtualStore: false` を明示する。
+  1. `enableGlobalVirtualStore: false` を明示する。**実施済み** (`nix/home/programs/package-managers.nix`)。生成した `config.yaml` を pnpm 12.9.0 が `false` と読むことを確かめた。両方の Mac で switch すると効く。nixpkgs の pnpm が 12.10.0 以上になったら外してよい。
   2. overlay で pnpm を 12.10.0 に上げる。
   3. OSV / GHSA で検知する。
 

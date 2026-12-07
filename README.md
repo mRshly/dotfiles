@@ -403,7 +403,7 @@ Manager themselves, or cannot be backported as a patch.
   | Tool | File | Setting |
   | ---- | ---- | ------- |
   | npm | `~/.npmrc` | `ignore-scripts=true`, `min-release-age=7` |
-  | pnpm | `~/.config/pnpm/config.yaml` | `minimumReleaseAge: 10080`, `strictDepBuilds: true` |
+  | pnpm | `~/.config/pnpm/config.yaml` | `enableGlobalVirtualStore: false`, `minimumReleaseAge: 10080`, `strictDepBuilds: true` |
   | yarn | `~/.yarnrc.yml` | `enableScripts: false`, `npmMinimalAgeGate: 10080` |
   | uv | `~/.config/uv/uv.toml` | `exclude-newer = "7 days"` |
   | bun | `~/.config/.bunfig.toml` | `install.minimumReleaseAge = 604800` |
