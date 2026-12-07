@@ -14,6 +14,8 @@ let
   twoSeries = entry // { version = "3.0.17"; fixedIn = [ "3.0.18" "3.5.4" ]; };
   singleLine = entry // { version = "12.9.0"; fixedIn = [ "12.10.0" ]; singleReleaseLine = true; };
 
+  derivation = { version = "1.0.0"; overrideAttrs = f: derivation; };
+
   stateOf = candidate: nixpkgsVersion:
     (ledger.status { foo.version = nixpkgsVersion; } "foo" candidate).state;
   rejects = candidate: !(builtins.tryEval (ledger.validate "foo" candidate)).success;
@@ -73,6 +75,32 @@ let
     };
     testRejectsSingleLineVersionAlreadyFixed = {
       expr = rejects (singleLine // { version = "12.11.0"; });
+      expected = true;
+    };
+    testRejectsTwoFixedInOfOneSeries = {
+      expr = rejects (entry // { fixedIn = [ "1.0.1" "1.0.4" ]; });
+      expected = true;
+    };
+    testRejectsTwoFixedInOfOneTwoComponentSeries = {
+      expr = rejects (entry // { version = "3.1"; fixedIn = [ "3.2" "3.4" ]; });
+      expected = true;
+    };
+
+    testPatchableDerivation = { expr = ledger.unpatchableReason derivation; expected = null; };
+    testUnpatchableWrapper = {
+      expr = ledger.unpatchableReason (derivation // { buildCommand = "lndir ..."; }) != null;
+      expected = true;
+    };
+    testUnpatchableWithDontPatch = {
+      expr = ledger.unpatchableReason (derivation // { dontPatch = true; }) != null;
+      expected = true;
+    };
+    testUnpatchableWithCustomPatchPhase = {
+      expr = ledger.unpatchableReason (derivation // { patchPhase = "true"; }) != null;
+      expected = true;
+    };
+    testUnpatchableWithoutOverrideAttrs = {
+      expr = ledger.unpatchableReason { version = "1.0.0"; } != null;
       expected = true;
     };
     testRejectsMissingFixedIn = { expr = rejects (removeAttrs entry [ "fixedIn" ]); expected = true; };

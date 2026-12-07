@@ -20,6 +20,8 @@ let
       ledger.fail attr ''
         nixpkgs の版が ${nixpkgsVersion} に変わりました (パッチは ${entry.version} 向け, 修正は ${fixedIn})。
         修正が別の形で入っていれば項目を削除し, 入っていなければ version とパッチを見直してください。''
+    else if ledger.unpatchableReason prev.${attr} != null then
+      ledger.fail attr (ledger.unpatchableReason prev.${attr})
     else
       prev.${attr}.overrideAttrs (old: { patches = (old.patches or [ ]) ++ entry.patches; });
 in

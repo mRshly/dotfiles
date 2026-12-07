@@ -3,7 +3,6 @@
 .github
 .github/**
 apm
-docs
 flake.lock
 flake.nix
 nix

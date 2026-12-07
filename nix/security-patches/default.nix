@@ -40,6 +40,12 @@ let
     && lib.versionAtLeast version fixed;
   isFixed = entry: version: lib.any (fixed: fixedBy entry fixed version) entry.fixedIn;
 
+  # 項目は 1 ファイルごと外れるので, 同じ系列に修正版を 2 つ書くと, 早い方の版で
+  # まだ直っていない CVE のパッチまで外れる。
+  repeatedSeries = entry:
+    let series = map (v: lib.concatStringsSep "." (seriesOf v)) entry.fixedIn;
+    in lib.unique (lib.filter (s: lib.count (x: x == s) series > 1) series);
+
   validate = attr: entry:
     let
       names = builtins.attrNames entry;
@@ -58,6 +64,10 @@ let
       fail attr "singleReleaseLine は true か false にしてください。"
     else if isSingleReleaseLine entry && builtins.length entry.fixedIn != 1 then
       fail attr "singleReleaseLine = true のときは, fixedIn に修正版を 1 つだけ書いてください。"
+    else if repeatedSeries entry != [ ] then
+      fail attr ''
+        fixedIn に同じ系列 (${lib.concatStringsSep ", " (repeatedSeries entry)}) の版が複数あります。
+        系列ごとに, 項目のすべての CVE が直った最初の版を 1 つだけ書いてください。''
     else if entry.advisories == [ ] then fail attr "advisories が空です。"
     else if malformedAdvisories != [ ] then
       fail attr "${lib.concatStringsSep ", " malformedAdvisories} は CVE ID ではありません。"
@@ -88,6 +98,16 @@ let
     in
     if pkgs ? ${attr} && found.success then found.value else null;
 
+  # overrideAttrs で patches を足しても, patchPhase を通らない derivation には当たらない。
+  # nixpkgs の nodejs のように, 別の derivation へのリンクを張るだけのものが該当する。
+  unpatchableReason = pkg:
+    if !(pkg ? overrideAttrs) then "overrideAttrs を持つ derivation ではありません。"
+    else if pkg ? buildCommand then
+      "buildCommand だけでビルドする derivation (symlinkJoin などのラッパー) で, patches を読みません。ソースからビルドする属性 (nodejs なら nodejs-slim など) を対象にしてください。"
+    else if pkg.dontPatch or false then "dontPatch が設定されていて, patches を当てません。"
+    else if pkg ? patchPhase then "独自の patchPhase があり, patches を当てるとは限りません。"
+    else null;
+
   # pkgs には overlay を当てる前の nixpkgs を渡す。
   #   active : nixpkgs の版が version と同じ。パッチを当てる。
   #   fixed  : nixpkgs の版が fixedIn で修正済み。項目を外してよい。
@@ -105,5 +125,5 @@ let
     };
 in
 {
-  inherit fail validate load status;
+  inherit fail validate load status unpatchableReason;
 }

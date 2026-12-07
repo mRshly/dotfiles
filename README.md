@@ -307,10 +307,16 @@ mostly come in through those gaps.
 A launchd agent (`nix/home/services/vulnix-scan.nix`) runs
 [vulnix](https://github.com/nix-community/vulnix) every day at 10:00 against
 the runtime closure of `/run/current-system`. It sends a macOS notification
-only for advisories it has not reported before, or when the scan fails.
+only for advisories it has not reported before, or when the scan fails. A new
+advisory is recorded as reported only after the notification is sent, so a
+failed notification is retried on the next scan. A scan fails when vulnix does
+not print a report, or when its exit status or a traceback shows that it failed
+after printing one.
 
 - Log: `~/Library/Logs/vulnix-scan.log`
-- Last full report: `~/.local/state/vulnix-scan/report.json`
+- Last full report: `~/.local/state/vulnix-scan/report.json`. It also lists
+  the packages whose advisories are all in the whitelist (`whitelisted`), so an
+  empty `affected_by` can be told apart from a suppressed one.
 - Run it by hand: `vulnix-scan`
 
 vulnix matches package names and versions against NVD, so it misses some
@@ -356,14 +362,24 @@ leaves `flake.lock` and its seven-day cooldown untouched.
 2. Stage the file with `git add nix/security-patches/entries/<attr>.nix`: the
    flake sees only files that Git tracks, so an unstaged entry is silently
    skipped. Then run `nix flake check`. The ledger
-   (`nix/security-patches/default.nix`) rejects an entry when a field is missing
-   or unknown, `fixedIn` is not a non-empty list of numeric versions,
-   `singleReleaseLine` is not a boolean, or is true while `fixedIn` holds other
-   than exactly one version, `advisories` is empty or holds something other than a CVE ID, `patches` is
-   empty, an advisory has no patch whose name contains exactly that ID, or
-   `version` is already fixed. The overlay (`nix/overlays/security-patches.nix`)
-   rejects it unless the nixpkgs version is still `version`. The check also
-   builds every patched package.
+   (`nix/security-patches/default.nix`) rejects an entry when:
+   - a field is missing or unknown;
+   - `fixedIn` is not a non-empty list of numeric versions, or holds two
+     versions of one release series (the whole entry is removed at once, so
+     list the first release that fixes every advisory of the entry);
+   - `singleReleaseLine` is not a boolean, or is true while `fixedIn` holds
+     other than exactly one version;
+   - `advisories` is empty or holds something other than a CVE ID;
+   - `patches` is empty, or an advisory has no patch whose name contains
+     exactly that ID;
+   - `version` is already fixed.
+
+   The overlay (`nix/overlays/security-patches.nix`) rejects it unless the
+   nixpkgs version is still `version`, and when the package would ignore the
+   patches: a wrapper built only from `buildCommand` (such as `nodejs`, which
+   links `nodejs-slim`), `dontPatch`, or its own `patchPhase`. Patch the
+   attribute that builds from source instead. The check also builds every
+   patched package.
 3. Build, review with `nix store diff-closures`, and switch on both hosts as
    above. Patching a library rebuilds everything that depends on it, because
    the result is no longer in the binary cache. Restart affected processes.
@@ -379,7 +395,12 @@ leaves `flake.lock` and its seven-day cooldown untouched.
    built with Git plumbing and moves the branch only if it still points at the
    evaluated commit, so this repository's pre-commit hook does not run: build
    it as in step 3, then push it to the same branch. If updating the working
-   tree fails, it moves the branch back. Do not run other Git commands in the
+   tree fails, it moves the branch back. If a file cannot be deleted (for
+   example in a read-only directory), Git only warns: the commit stays on the
+   branch, the index no longer tracks the file, and the file is left untracked.
+   The script then exits with status 1 and lists the paths; the commit is
+   complete, so fix the permissions and delete those files by hand. Do not run
+   other Git commands in the
    same checkout while it runs: Git cannot lock HEAD, the index and the branch
    together, so a concurrent `git switch` can leave the removal staged on
    another branch.

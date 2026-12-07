@@ -53,8 +53,10 @@ in
     # pnpm 10 以降は依存の build script をデフォルトで実行しない。
     # strictDepBuilds で、未承認の build script を警告ではなくエラーにする。
     # GHSA-jg5c-8mvg-5wph (CVE-2026-145650, pnpm >=12.0.0 <12.10.0) は global
-    # virtual store が有効なときだけ悪用できる。nixpkgs の pnpm が 12.10.0 以上に
-    # なるまで、既定値に頼らず無効を明示する。
+    # virtual store が有効なときだけ悪用できる。修正は緊急パッチの台帳
+    # (nix/security-patches/entries/pnpm.nix) で当てる。pnpm 自身の導入と runtime
+    # shim は設定に関わらず有効にするので、この設定が塞ぐのは利用者の設定から
+    # 有効になる経路だけ。
     programs.pnpm.settings = {
       enableGlobalVirtualStore = false;
       minimumReleaseAge = minimumReleaseAgeMinutes;
