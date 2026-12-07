@@ -7,6 +7,7 @@
     ./programs/fish-completions.nix
     ./programs/git.nix
     ./programs/package-managers.nix
+    ./services/vulnix-scan.nix
   ];
 
   home.username = username;

@@ -1,0 +1,53 @@
+# vulnix-scan が通知しない advisory。書式は https://github.com/nix-community/vulnix#whitelist
+# 影響しないと判断した理由を comment に、再確認する日を until に必ず書く。
+#
+# ["openssl-3.0.0"]
+# cve = ["CVE-2026-0001"]
+# until = "2027-01-31"
+# comment = "影響するのは server 機能のみで, この Mac では使っていない"
+
+# 名前が一致しただけの別製品。版を問わず, 列挙した CVE だけを除外する。
+
+["git"]
+cve = ["CVE-2021-21684", "CVE-2022-30947", "CVE-2022-36882", "CVE-2022-36883", "CVE-2022-36884", "CVE-2022-38663"]
+until = "2027-06-30"
+comment = "Jenkins Git Plugin の脆弱性で, git 本体ではない"
+
+["cargo"]
+cve = ["CVE-2026-14363", "CVE-2026-39837", "CVE-2026-39839", "CVE-2026-39840", "CVE-2026-39841", "CVE-2026-58519", "CVE-2026-58521"]
+until = "2027-06-30"
+comment = "MediaWiki の Cargo 拡張の脆弱性で, Rust の cargo ではない"
+
+["ada"]
+cve = ["CVE-2024-9410"]
+until = "2027-06-30"
+comment = "Ada.cx 社の Sentry 設定の問題で, URL パーサーの ada ではない"
+
+["zlib"]
+cve = ["CVE-2023-6992", "CVE-2026-27820"]
+until = "2027-06-30"
+comment = "Cloudflare 版 zlib と Ruby の zlib gem の脆弱性で, zlib 本体ではない"
+
+# 入っている版が修正済み。版を限定するので, 版が変われば再び判定される。
+
+["perl-5.42.3"]
+cve = ["CVE-2026-13221", "CVE-2026-57432", "CVE-2026-8376"]
+until = "2027-03-31"
+comment = "影響は 5.42.3-RC1 より前。CVE-2026-8376 は 32 bit ビルドのみ"
+
+["brotli-1.2.1"]
+cve = ["CVE-2026-111497"]
+until = "2027-03-31"
+comment = "1.2.1 で修正済み (影響は 1.0.3 から 1.2.0)"
+
+["jq-1.8.2"]
+cve = ["CVE-2026-44777"]
+until = "2027-03-31"
+comment = "影響は 1.8.2rc1 以前"
+
+# 未修正だが, この Mac の使い方では影響しないと判断したもの。
+
+["sqlite-3.54.0"]
+cve = ["CVE-2026-119586"]
+until = "2027-01-31"
+comment = "sqlite3 CLI の .recover の出力を sqlite3 に流したときだけ発生する。信頼できない DB に .recover を使わない。3.54.2 以降が入れば不要"

@@ -7,6 +7,7 @@
   ];
 
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.overlays = [ (import ../overlays/security-patches.nix) ];
 
   programs.fish.enable = true;
 

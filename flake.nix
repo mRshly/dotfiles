@@ -78,5 +78,15 @@
           hmConfig = self.darwinConfigurations.ShadowComet.config.home-manager.users.shadowcomet;
           readme = ./README.md;
         };
+
+      # 緊急パッチの対象がシステムの閉包から外れても, 版の追従漏れや
+      # パッチの適用失敗を nix flake check で検出する。
+      checks.aarch64-darwin.security-patches =
+        let
+          pkgs = self.darwinConfigurations.ShadowComet.pkgs;
+          entries = import ./nix/security-patches.nix { inherit (pkgs) fetchpatch; };
+        in
+        pkgs.linkFarm "security-patches"
+          (nixpkgs.lib.mapAttrs (attr: _: pkgs.${attr}) entries);
     };
 }

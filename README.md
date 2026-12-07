@@ -302,6 +302,45 @@ mostly come in through those gaps.
 - Check advisories for the projects you work on (`pnpm audit`, `npm audit`,
   GitHub Dependabot alerts).
 
+### Vulnerability scan
+
+A launchd agent (`nix/home/services/vulnix-scan.nix`) runs
+[vulnix](https://github.com/nix-community/vulnix) every day at 10:00 against
+the runtime closure of `/run/current-system`. It sends a macOS notification
+only for advisories it has not reported before, or when the scan fails.
+
+- Log: `~/Library/Logs/vulnix-scan.log`
+- Last full report: `~/.local/state/vulnix-scan/report.json`
+- Run it by hand: `vulnix-scan`
+
+vulnix matches package names and versions against NVD, so it misses some
+issues and reports others that a backported patch already fixed. Check each
+new advisory against the [Nixpkgs security tracker](https://tracker.security.nixos.org/)
+and the package's patches. When it does not affect this Mac, add it to
+`nix/home/services/vulnix-whitelist.toml` with a `comment` and an `until` date.
+
+### Emergency security patches
+
+Patch the package in place when a fix has not reached the pinned nixpkgs. This
+leaves `flake.lock` and its seven-day cooldown untouched.
+
+1. Find the upstream fix commit and add an entry to `nix/security-patches.nix`,
+   keyed by the top-level nixpkgs attribute. Pin it with `fetchpatch` and its
+   `hash`, and name each patch after the CVE it fixes (`CVE-2026-0001.patch`).
+2. Run `nix flake check`. The overlay (`nix/overlays/security-patches.nix`)
+   rejects an entry when the attribute is missing, `advisories` or `patches` is
+   empty, an advisory has no patch named after it, or the nixpkgs version
+   differs from `version`. The check also builds every patched package.
+3. Build, review with `nix store diff-closures`, and switch on both hosts as
+   above. Patching a library rebuilds everything that depends on it, because
+   the result is no longer in the binary cache. Restart affected processes.
+4. When a `flake.lock` update moves the package to another version, evaluation
+   fails. Remove the entry if the new version contains the fix; otherwise
+   update `version` and the patches.
+
+Use an exception to the cooldown only when the fix is in nix-darwin or Home
+Manager themselves, or cannot be backported as a patch.
+
 ### Rules to keep
 
 - **Nix daemon:** keep `trusted-users = root`, `require-sigs = true` and only
