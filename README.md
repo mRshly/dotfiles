@@ -72,6 +72,16 @@ Claude Code's `worktree.baseRef` is `head`: a worktree made with
 With the default (`fresh`), unpushed local commits are missing from the
 worktree, and a session can start from the wrong base without noticing.
 
+## Readwise CLI: Claude Code and Codex
+
+nix-darwin installs [Readwise CLI](https://readwise.io/cli) through Homebrew.
+After applying the Nix configuration, run `readwise login` in your terminal
+and authorize it in your browser. Claude Code and Codex use the same local
+login when they run `readwise` from their shell.
+
+Run `readwise --help` to list commands, or ask either agent to use Readwise
+to search your Reader library for a topic.
+
 ## Agent skills: apm
 
 Skills for Claude Code and Codex are managed by
