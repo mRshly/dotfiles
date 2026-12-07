@@ -31,17 +31,39 @@
             }
           ];
         };
+
+      securityPatches = import ./nix/security-patches { inherit (nixpkgs) lib; };
+
+      # 判定には overlay を当てない nixpkgs を使う。overlay は外せる項目で throw するため。
+      # rev と nixpkgsNarHash で, 評価した木と nixpkgs が HEAD とその flake.lock の
+      # ものかを prune-security-patches が確かめる。--override-input などで別の
+      # nixpkgs を評価しても self.rev は変わらないため, 両方が要る。
+      # legacyPackages は --impure のとき ~/.config/nixpkgs の overlay や設定を
+      # 読むので, それらを空にして import する。
+      securityPatchReport = pkgs:
+        let
+          target = import nixpkgs { system = "aarch64-darwin"; overlays = [ ]; config = { }; };
+          entries = securityPatches.load ./nix/security-patches/entries target.fetchpatch;
+        in
+        pkgs.writeText "security-patch-report.json" (builtins.toJSON {
+          rev = self.rev or null;
+          nixpkgsNarHash = nixpkgs.narHash;
+          entries = nixpkgs.lib.mapAttrs
+            (attr: entry: securityPatches.status target attr entry
+              // { inherit (entry) version fixedIn advisories; })
+            entries;
+        });
     in
     {
       apps = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-linux" ] (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          app = name: command: description:
+          app = name: description: script: args:
             let
               runner = pkgs.writeShellApplication {
                 inherit name;
                 runtimeInputs = [ pkgs.git pkgs.python3 ];
-                text = ''exec python3 ${./scripts/flake-update.py} ${command} "$@"'';
+                text = ''exec python3 ${script} ${args} "$@"'';
               };
             in
             {
@@ -51,8 +73,13 @@
             };
         in
         {
-          update = app "update" "update" "Update flake.lock after a seven-day cooldown";
-          check-update = app "check-update" "check" "Check the cooldown between two Git commits";
+          update = app "update" "Update flake.lock after a seven-day cooldown"
+            ./scripts/flake-update.py "update";
+          check-update = app "check-update" "Check the cooldown between two Git commits"
+            ./scripts/flake-update.py "check";
+          prune-security-patches = app "prune-security-patches"
+            "Remove emergency security patches that the pinned nixpkgs already fixes"
+            ./scripts/security-patches-prune.py "${securityPatchReport pkgs}";
         });
 
       darwinConfigurations = {
@@ -84,9 +111,15 @@
       checks.aarch64-darwin.security-patches =
         let
           pkgs = self.darwinConfigurations.ShadowComet.pkgs;
-          entries = import ./nix/security-patches.nix { inherit (pkgs) fetchpatch; };
+          entries = securityPatches.load ./nix/security-patches/entries pkgs.fetchpatch;
         in
         pkgs.linkFarm "security-patches"
           (nixpkgs.lib.mapAttrs (attr: _: pkgs.${attr}) entries);
+
+      checks.aarch64-darwin.security-patches-ledger =
+        import ./nix/checks/security-patches-ledger.nix {
+          pkgs = nixpkgs.legacyPackages.aarch64-darwin;
+          inherit (nixpkgs) lib;
+        };
     };
 }

@@ -3,28 +3,24 @@ final: prev:
 let
   inherit (prev) lib;
 
-  entries = import ../security-patches.nix { inherit (prev) fetchpatch; };
-
-  fail = attr: message: throw "nix/security-patches.nix の ${attr}: ${message}";
-
-  # vulnix はパッチ名に含まれる CVE ID を修正済みとみなす。名前で結び付けておくと,
-  # パッチを当てた advisory だけが vulnix-scan の通知から消える。
-  unpatchedAdvisories = entry:
-    lib.filter (cve: !lib.any (p: lib.hasInfix cve p.name) entry.patches) entry.advisories;
+  ledger = import ../security-patches { inherit lib; };
+  entries = ledger.load ../security-patches/entries prev.fetchpatch;
 
   patch = attr: entry:
     let
-      pkg = prev.${attr} or (fail attr "nixpkgs にこの属性がありません。");
+      inherit (ledger.status prev attr entry) state nixpkgsVersion;
+      fixedIn = lib.concatStringsSep ", " entry.fixedIn;
     in
-    if entry.advisories == [ ] then fail attr "advisories が空です。"
-    else if entry.patches == [ ] then fail attr "patches が空です。"
-    else if unpatchedAdvisories entry != [ ] then
-      fail attr "${lib.concatStringsSep ", " (unpatchedAdvisories entry)} を名前に含むパッチがありません。"
-    else if pkg.version != entry.version then
-      fail attr ''
-        nixpkgs の版が ${pkg.version} に変わりました (パッチは ${entry.version} 向け)。
-        修正が含まれていればエントリを削除し, 含まれていなければ version とパッチを見直してください。''
+    if state == "missing" then ledger.fail attr "nixpkgs にこの属性がないか, 版を読めません。"
+    else if state == "fixed" then
+      ledger.fail attr ''
+        nixpkgs の版 ${nixpkgsVersion} は fixedIn (${fixedIn}) で修正済みです。
+        nix run .#prune-security-patches で項目を外してください。''
+    else if state == "moved" then
+      ledger.fail attr ''
+        nixpkgs の版が ${nixpkgsVersion} に変わりました (パッチは ${entry.version} 向け, 修正は ${fixedIn})。
+        修正が別の形で入っていれば項目を削除し, 入っていなければ version とパッチを見直してください。''
     else
-      pkg.overrideAttrs (old: { patches = (old.patches or [ ]) ++ entry.patches; });
+      prev.${attr}.overrideAttrs (old: { patches = (old.patches or [ ]) ++ entry.patches; });
 in
 lib.mapAttrs patch entries

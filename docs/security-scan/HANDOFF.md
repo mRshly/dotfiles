@@ -24,8 +24,9 @@
 | `nix/home/services/vulnix-scan.nix` | vulnix に postPatch を当てたうえで, `vulnix-scan` コマンドと launchd エージェント (毎日 10:00) を定義する。 |
 | `scripts/vulnix-scan.py` / `tests/test_vulnix_scan.py` | 実行時閉包を `--closure` でスキャンし, 前回に無かった advisory だけを macOS に通知する。失敗も通知する。テストは 9 件。 |
 | `nix/home/services/vulnix-whitelist.toml` | 初回の 32 件を分類した結果。各項目に理由と `until` がある。 |
-| `nix/security-patches.nix` / `nix/overlays/security-patches.nix` | 緊急パッチの台帳と overlay。版の不一致, 空の advisories や patches, CVE を名前に含まないパッチは評価時に throw する。 |
-| `flake.nix` | `checks.aarch64-darwin.security-patches` を追加した。 |
+| `nix/security-patches/` / `nix/overlays/security-patches.nix` | 緊急パッチの台帳と overlay。項目は `entries/<attr>.nix` に 1 つずつ置く。`default.nix` が契約 (欠けた項目, `fixedIn` は数字だけの版のリスト, advisories は CVE ID だけ, パッチ名から抜き出した CVE ID と完全一致, `version` が修正済みでない) を検査し, 状態 (active / fixed / moved / missing) を決める。fixed になるのは, nixpkgs の版が数字と . だけで, `fixedIn` のどれかと最後の要素以外がすべて一致し (同じリリース系列), その版以上のときだけ。overlay は active 以外で throw する。 |
+| `scripts/security-patches-prune.py` / `tests/test_security_patches_prune.py` | `nix run .#prune-security-patches`。flake が overlay を当てない nixpkgs で作った状態の JSON を読み, fixed の項目のファイルを 1 コミットで消す。評価した木が HEAD でない, または評価した nixpkgs の narHash が `HEAD:flake.lock` と違えば拒否する。コミットは一時 index と `commit-tree` で作り, `update-ref` で旧値を確かめてからブランチを進める (pre-commit フックは動かない)。作業ツリーの更新に失敗したらブランチを戻す。moved と missing は報告して終了コード 1。 |
+| `flake.nix` | `checks.aarch64-darwin.security-patches` (パッチを当てたパッケージのビルド) と `security-patches-ledger` (台帳の判定の単体テスト, フィクスチャは `nix/checks/fixtures/`) を追加した。 |
 | `nix/darwin/common.nix`, `nix/home/default.nix`, `README.md` | overlay と module を読み込み, 運用手順を書いた。 |
 
 ## 実装上の注意
@@ -42,7 +43,7 @@
 git fetch origin
 git switch feat/vulnix-security-scan
 nix flake check
-uv run --no-project python -m unittest tests/test_vulnix_scan.py tests/test_flake_update.py
+uv run --no-project python -m unittest tests/test_vulnix_scan.py tests/test_flake_update.py tests/test_security_patches_prune.py
 sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 vulnix-scan   # 期待値: "No new advisories (0 known)."
 ```

@@ -324,19 +324,65 @@ and the package's patches. When it does not affect this Mac, add it to
 Patch the package in place when a fix has not reached the pinned nixpkgs. This
 leaves `flake.lock` and its seven-day cooldown untouched.
 
-1. Find the upstream fix commit and add an entry to `nix/security-patches.nix`,
-   keyed by the top-level nixpkgs attribute. Pin it with `fetchpatch` and its
-   `hash`, and name each patch after the CVE it fixes (`CVE-2026-0001.patch`).
-2. Run `nix flake check`. The overlay (`nix/overlays/security-patches.nix`)
-   rejects an entry when the attribute is missing, `advisories` or `patches` is
-   empty, an advisory has no patch named after it, or the nixpkgs version
-   differs from `version`. The check also builds every patched package.
+1. Find the upstream fix commit and add one file per package,
+   `nix/security-patches/entries/<attr>.nix`, named after the top-level nixpkgs
+   attribute. Pin each patch with `fetchpatch` and its `hash`, and name it after
+   the CVEs it fixes: vulnix extracts CVE IDs from patch names and treats them
+   as fixed. `advisories` takes CVE IDs only, for the same reason.
+
+   ```nix
+   { fetchpatch }:
+   {
+     version = "1.2.3"; # the nixpkgs version the patches apply to
+     # The first fixed release of each upstream release series, for example
+     # [ "3.0.18" "3.5.4" ] when both series are maintained.
+     fixedIn = [ "1.2.4" ];
+     advisories = [ "CVE-2026-0001" ];
+     patches = [
+       (fetchpatch {
+         name = "CVE-2026-0001.patch";
+         url = "https://github.com/upstream/foo/commit/<sha>.patch";
+         hash = "sha256-...";
+       })
+     ];
+   }
+   ```
+
+2. Stage the file with `git add nix/security-patches/entries/<attr>.nix`: the
+   flake sees only files that Git tracks, so an unstaged entry is silently
+   skipped. Then run `nix flake check`. The ledger
+   (`nix/security-patches/default.nix`) rejects an entry when a field is missing
+   or unknown, `fixedIn` is not a non-empty list of numeric versions,
+   `advisories` is empty or holds something other than a CVE ID, `patches` is
+   empty, an advisory has no patch whose name contains exactly that ID, or
+   `version` is already fixed. The overlay (`nix/overlays/security-patches.nix`)
+   rejects it unless the nixpkgs version is still `version`. The check also
+   builds every patched package.
 3. Build, review with `nix store diff-closures`, and switch on both hosts as
    above. Patching a library rebuilds everything that depends on it, because
    the result is no longer in the binary cache. Restart affected processes.
-4. When a `flake.lock` update moves the package to another version, evaluation
-   fails. Remove the entry if the new version contains the fix; otherwise
-   update `version` and the patches.
+4. After checking out a `flake.lock` update, run
+   `nix run .#prune-security-patches` before building. It removes, in one
+   commit on the current branch, every entry that the pinned nixpkgs fixes: the
+   nixpkgs version is only digits and dots, matches one of `fixedIn` in every
+   component but the last (the release series), and is not older than it. `--dry-run` only lists
+   them. Run it from a clean checkout without `--override-input` or
+   `--reference-lock-file`; it refuses when the evaluated tree is not `HEAD` or
+   the evaluated nixpkgs is not the one in `HEAD:flake.lock`. The commit is
+   built with Git plumbing and moves the branch only if it still points at the
+   evaluated commit, so this repository's pre-commit hook does not run: build
+   it as in step 3, then push it to the same branch. If updating the working
+   tree fails, it moves the branch back. Do not run other Git commands in the
+   same checkout while it runs: Git cannot lock HEAD, the index and the branch
+   together, so a concurrent `git switch` can leave the removal staged on
+   another branch.
+5. It exits with status 1 when an entry needs a person: the version changed
+   without matching the rule above (a pre-release, another release series, or a
+   version still below the fix), or nixpkgs no longer has a readable version for
+   the attribute. nixpkgs may have fixed it another way. A backported patch
+   keeps the version, and then the build in `nix flake check` fails because the
+   patch no longer applies. Delete the entry if nixpkgs contains the fix;
+   otherwise update `version` and the patches.
 
 Use an exception to the cooldown only when the fix is in nix-darwin or Home
 Manager themselves, or cannot be backported as a patch.
