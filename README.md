@@ -337,6 +337,11 @@ leaves `flake.lock` and its seven-day cooldown untouched.
      # The first fixed release of each upstream release series, for example
      # [ "3.0.18" "3.5.4" ] when both series are maintained.
      fixedIn = [ "1.2.4" ];
+     # Optional, false by default. Set it to true only after checking that
+     # upstream maintains a single release line, so that every later release
+     # (1.3.0 and 2.0.0 too) contains the fix. fixedIn must then hold exactly
+     # one version.
+     # singleReleaseLine = true;
      advisories = [ "CVE-2026-0001" ];
      patches = [
        (fetchpatch {
@@ -353,7 +358,8 @@ leaves `flake.lock` and its seven-day cooldown untouched.
    skipped. Then run `nix flake check`. The ledger
    (`nix/security-patches/default.nix`) rejects an entry when a field is missing
    or unknown, `fixedIn` is not a non-empty list of numeric versions,
-   `advisories` is empty or holds something other than a CVE ID, `patches` is
+   `singleReleaseLine` is not a boolean, or is true while `fixedIn` holds other
+   than exactly one version, `advisories` is empty or holds something other than a CVE ID, `patches` is
    empty, an advisory has no patch whose name contains exactly that ID, or
    `version` is already fixed. The overlay (`nix/overlays/security-patches.nix`)
    rejects it unless the nixpkgs version is still `version`. The check also
@@ -365,7 +371,8 @@ leaves `flake.lock` and its seven-day cooldown untouched.
    `nix run .#prune-security-patches` before building. It removes, in one
    commit on the current branch, every entry that the pinned nixpkgs fixes: the
    nixpkgs version is only digits and dots, matches one of `fixedIn` in every
-   component but the last (the release series), and is not older than it. `--dry-run` only lists
+   component but the last (the release series), and is not older than it. With
+   `singleReleaseLine = true` the series need not match. `--dry-run` only lists
    them. Run it from a clean checkout without `--override-input` or
    `--reference-lock-file`; it refuses when the evaluated tree is not `HEAD` or
    the evaluated nixpkgs is not the one in `HEAD:flake.lock`. The commit is

@@ -12,6 +12,7 @@ let
     patches = [ { name = "CVE-2026-0001.patch"; } ];
   };
   twoSeries = entry // { version = "3.0.17"; fixedIn = [ "3.0.18" "3.5.4" ]; };
+  singleLine = entry // { version = "12.9.0"; fixedIn = [ "12.10.0" ]; singleReleaseLine = true; };
 
   stateOf = candidate: nixpkgsVersion:
     (ledger.status { foo.version = nixpkgsVersion; } "foo" candidate).state;
@@ -36,6 +37,22 @@ let
       expr = map (stateOf twoSeries) [ "3.0.18" "3.5.4" "3.5.3" "3.6.0" ];
       expected = [ "fixed" "fixed" "moved" "moved" ];
     };
+    testSingleLineFixedInLaterSeries = {
+      expr = map (stateOf singleLine) [ "12.10.0" "12.11.0" "13.0.0" ];
+      expected = [ "fixed" "fixed" "fixed" ];
+    };
+    testSingleLineStillNeedsReview = {
+      expr = map (stateOf singleLine) [ "12.9.0" "12.9.1" "12.11.0-rc1" "12.11.0-1" ];
+      expected = [ "active" "moved" "moved" "moved" ];
+    };
+    testSeriesRuleWithoutSingleLine = {
+      expr = stateOf (removeAttrs singleLine [ "singleReleaseLine" ]) "12.11.0";
+      expected = "moved";
+    };
+    testSingleLineFalseKeepsSeriesRule = {
+      expr = stateOf (singleLine // { singleReleaseLine = false; }) "12.11.0";
+      expected = "moved";
+    };
     testMissingAttribute = {
       expr = ledger.status { } "foo" entry;
       expected = { state = "missing"; nixpkgsVersion = null; };
@@ -48,6 +65,16 @@ let
 
     testAcceptsValidEntry = { expr = ledger.validate "foo" entry; expected = entry; };
     testAcceptsTwoSeries = { expr = ledger.validate "foo" twoSeries; expected = twoSeries; };
+    testAcceptsSingleLine = { expr = ledger.validate "foo" singleLine; expected = singleLine; };
+    testRejectsNonBoolSingleLine = { expr = rejects (singleLine // { singleReleaseLine = "yes"; }); expected = true; };
+    testRejectsSingleLineWithTwoFixedIn = {
+      expr = rejects (singleLine // { fixedIn = [ "12.10.0" "13.0.0" ]; });
+      expected = true;
+    };
+    testRejectsSingleLineVersionAlreadyFixed = {
+      expr = rejects (singleLine // { version = "12.11.0"; });
+      expected = true;
+    };
     testRejectsMissingFixedIn = { expr = rejects (removeAttrs entry [ "fixedIn" ]); expected = true; };
     testRejectsScalarFixedIn = { expr = rejects (entry // { fixedIn = "1.0.1"; }); expected = true; };
     testRejectsEmptyFixedIn = { expr = rejects (entry // { fixedIn = [ ]; }); expected = true; };

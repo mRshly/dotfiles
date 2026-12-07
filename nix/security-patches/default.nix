@@ -11,7 +11,8 @@
 { lib }:
 
 let
-  fields = [ "version" "fixedIn" "advisories" "patches" ];
+  required = [ "version" "fixedIn" "advisories" "patches" ];
+  optional = [ "singleReleaseLine" ];
   cvePattern = "CVE-[0-9]{4}-[0-9]{4,}";
 
   fail = attr: message: throw "nix/security-patches/entries/${attr}.nix: ${message}";
@@ -27,17 +28,23 @@ let
   # リリース系列 (最後の要素を除いた部分が要素数まで一致) にあり, その版以上の
   # ときだけ。プレリリースや別の系列の新しい版は, 修正を含むとは限らないので
   # 人が見直す。lib.splitVersion は - を捨てるので, 形の検査には使わない。
+  # singleReleaseLine = true の項目は, 上流が 1 本の系列だけを保守しているとみなし,
+  # fixedIn 以上の版を系列に関わらず修正済みとする (pnpm のように 12.10.0 の修正が
+  # 12.11.0 にも入っている上流のため)。
   isNumeric = version: builtins.match "[0-9]+(\\.[0-9]+)*" version != null;
   seriesOf = version: lib.init (lib.splitString "." version);
-  fixedBy = fixed: version:
-    isNumeric version && seriesOf version == seriesOf fixed && lib.versionAtLeast version fixed;
-  isFixed = entry: version: lib.any (fixed: fixedBy fixed version) entry.fixedIn;
+  isSingleReleaseLine = entry: entry.singleReleaseLine or false;
+  fixedBy = entry: fixed: version:
+    isNumeric version
+    && (isSingleReleaseLine entry || seriesOf version == seriesOf fixed)
+    && lib.versionAtLeast version fixed;
+  isFixed = entry: version: lib.any (fixed: fixedBy entry fixed version) entry.fixedIn;
 
   validate = attr: entry:
     let
       names = builtins.attrNames entry;
-      missing = lib.subtractLists names fields;
-      unknown = lib.subtractLists fields names;
+      missing = lib.subtractLists names required;
+      unknown = lib.subtractLists (required ++ optional) names;
       malformedAdvisories = lib.filter (id: builtins.match cvePattern id == null) entry.advisories;
     in
     if missing != [ ] then fail attr "${lib.concatStringsSep ", " missing} がありません。"
@@ -47,6 +54,10 @@ let
       fail attr "fixedIn は修正を含む版を 1 つ以上並べたリストにしてください。"
     else if !lib.all (v: builtins.isString v && isNumeric v) entry.fixedIn then
       fail attr "fixedIn の版は数字と . だけで書いてください。"
+    else if !builtins.isBool (isSingleReleaseLine entry) then
+      fail attr "singleReleaseLine は true か false にしてください。"
+    else if isSingleReleaseLine entry && builtins.length entry.fixedIn != 1 then
+      fail attr "singleReleaseLine = true のときは, fixedIn に修正版を 1 つだけ書いてください。"
     else if entry.advisories == [ ] then fail attr "advisories が空です。"
     else if malformedAdvisories != [ ] then
       fail attr "${lib.concatStringsSep ", " malformedAdvisories} は CVE ID ではありません。"
