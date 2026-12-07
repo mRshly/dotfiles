@@ -95,6 +95,22 @@ let
       expr = ledger.unpatchableReason (derivation // { dontPatch = true; }) != null;
       expected = true;
     };
+    testUnpatchableWithoutPatchPhaseInPhases = {
+      expr = ledger.unpatchableReason (derivation // { phases = [ "unpackPhase" "installPhase" ]; }) != null;
+      expected = true;
+    };
+    testUnpatchableWithoutPatchPhaseInPhasesString = {
+      expr = ledger.unpatchableReason (derivation // { phases = "unpackPhase installPhase"; }) != null;
+      expected = true;
+    };
+    testPatchableWithPatchPhaseInPhases = {
+      expr = ledger.unpatchableReason (derivation // { phases = [ "unpackPhase" "patchPhase" "installPhase" ]; });
+      expected = null;
+    };
+    testPatchableWithPatchPhaseInPhasesString = {
+      expr = ledger.unpatchableReason (derivation // { phases = "$prePhases unpackPhase patchPhase installPhase"; });
+      expected = null;
+    };
     testUnpatchableWithCustomPatchPhase = {
       expr = ledger.unpatchableReason (derivation // { patchPhase = "true"; }) != null;
       expected = true;

@@ -377,7 +377,8 @@ leaves `flake.lock` and its seven-day cooldown untouched.
    The overlay (`nix/overlays/security-patches.nix`) rejects it unless the
    nixpkgs version is still `version`, and when the package would ignore the
    patches: a wrapper built only from `buildCommand` (such as `nodejs`, which
-   links `nodejs-slim`), `dontPatch`, or its own `patchPhase`. Patch the
+   links `nodejs-slim`), `dontPatch`, `phases` without `patchPhase`, or its
+   own `patchPhase`. Patch the
    attribute that builds from source instead. The check also builds every
    patched package.
 3. Build, review with `nix store diff-closures`, and switch on both hosts as

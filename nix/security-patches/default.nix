@@ -100,11 +100,18 @@ let
 
   # overrideAttrs で patches を足しても, patchPhase を通らない derivation には当たらない。
   # nixpkgs の nodejs のように, 別の derivation へのリンクを張るだけのものが該当する。
+  # stdenv は phases が指定されていれば, そこに並ぶ phase だけを実行する。
+  phaseNames = phases:
+    if builtins.isList phases then phases
+    else lib.filter (p: builtins.isString p && p != "") (builtins.split "[[:space:]]+" phases);
+  skipsPatchPhase = pkg: pkg ? phases && !(lib.elem "patchPhase" (phaseNames pkg.phases));
+
   unpatchableReason = pkg:
     if !(pkg ? overrideAttrs) then "overrideAttrs を持つ derivation ではありません。"
     else if pkg ? buildCommand then
       "buildCommand だけでビルドする derivation (symlinkJoin などのラッパー) で, patches を読みません。ソースからビルドする属性 (nodejs なら nodejs-slim など) を対象にしてください。"
     else if pkg.dontPatch or false then "dontPatch が設定されていて, patches を当てません。"
+    else if skipsPatchPhase pkg then "phases に patchPhase が無く, patches を当てません。"
     else if pkg ? patchPhase then "独自の patchPhase があり, patches を当てるとは限りません。"
     else null;
 
