@@ -14,7 +14,7 @@
 
 ## ブランチの状態
 
-- 1 コミット (`feat(nix): add daily vulnerability scanning ...`)。origin/main `5b68a1c` から分岐。PR は未作成。
+- origin/main `5b68a1c` から分岐。PR は未作成。主なコミットは `3df946f` (vulnix の日次スキャンと緊急パッチ) と `0b65f33` (台帳を 1 項目 1 ファイルにし, `prune-security-patches` を追加)。
 - 方針として決めたこと:
   - CI (GitHub Actions の Linux など) では検証しない。launchd だけで動かす。
   - 下の「未着手」の項目は, 指示があるまで進めない。
@@ -48,8 +48,8 @@ sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 vulnix-scan   # 期待値: "No new advisories (0 known)."
 ```
 
-- **未検証**: 0 件になることは, まだどちらの Mac でも確認していない (NVD への接続が必要)。0 件でなければ, 残った項目を上の分類に沿って仕分ける。
-- **未検証**: ShadowMercury での実行。
+- **確認済み (ShadowMercury, 2026-12-07)**: `switch` の後, NVD のデータを取得したうえで `vulnix-scan` が "No new advisories (0 known)." を返した。launchd への登録 (`org.nix-community.home.vulnix-scan`, 毎日 10:00) も確かめた。`switch` で増えたのは vulnix 関連の追加だけだった。
+- **未検証**: ShadowComet での実行。0 件でなければ, 残った項目を上の分類に沿って仕分ける。
 - 適用後, launchd に登録されたことを `launchctl list | rg vulnix` で確認する。ログは `~/Library/Logs/vulnix-scan.log` にある。
 
 ## 未着手 (ユーザーの指示待ち)
