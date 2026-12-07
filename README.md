@@ -78,11 +78,13 @@ nix-darwin installs [Readwise CLI](https://readwise.io/cli) through Homebrew.
 After applying the Nix configuration, run `readwise login` in your terminal
 and authorize it in your browser. Claude Code and Codex use the same local
 login when they run `readwise` from their shell.
-If the sandbox blocks Readwise network access, approve that `readwise` command
-when the agent requests permission to run it outside the sandbox.
+Claude Code's sandbox allows the Readwise API and OAuth endpoints and lets the
+CLI refresh its local credentials and command cache. In Codex, approve the
+`readwise` command if the agent requests network access.
 
-Run `readwise --help` to list commands, or ask either agent to use Readwise
-to search your Reader library for a topic.
+Run `chezmoi apply` to deploy the official `readwise-cli` skill through APM
+for both agents. Run `readwise --help` to list commands, or ask either agent
+to use Readwise to search your Reader library for a topic.
 
 ## Agent skills: apm
 
