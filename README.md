@@ -78,6 +78,8 @@ nix-darwin installs [Readwise CLI](https://readwise.io/cli) through Homebrew.
 After applying the Nix configuration, run `readwise login` in your terminal
 and authorize it in your browser. Claude Code and Codex use the same local
 login when they run `readwise` from their shell.
+If the sandbox blocks Readwise network access, approve that `readwise` command
+when the agent requests permission to run it outside the sandbox.
 
 Run `readwise --help` to list commands, or ask either agent to use Readwise
 to search your Reader library for a topic.
