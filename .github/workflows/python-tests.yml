@@ -25,6 +25,7 @@ jobs:
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           enable_kvm: false
+          github_access_token: ${{ github.token }}
 
       - name: Run the unit tests
         run: nix shell --inputs-from . nixpkgs#chezmoi nixpkgs#python3 --command python3 -m unittest discover -s tests

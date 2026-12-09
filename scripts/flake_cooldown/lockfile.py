@@ -1,8 +1,10 @@
 import json
+import re
 from dataclasses import dataclass
 
 LOCK_VERSION = 7
 LOCKED_GITHUB_KEYS = frozenset({"lastModified", "narHash", "owner", "repo", "rev", "type"})
+FULL_SHA = re.compile(r"[0-9a-f]{40}")
 
 
 @dataclass(frozen=True)
@@ -40,10 +42,14 @@ def github_source(original):
 
 
 def validate_github_locked(locked, source, rev):
-    if set(locked) != LOCKED_GITHUB_KEYS:
-        raise ValueError(f"unexpected locked fields {sorted(locked)}")
+    if set(locked) != LOCKED_GITHUB_KEYS or locked["type"] != "github":
+        raise ValueError(f"expected exactly the github locked fields, got {locked}")
     if (locked["owner"], locked["repo"], locked["rev"]) != (source.owner, source.repo, rev):
         raise ValueError(f"locked source {locked} does not match {source} at {rev}")
+    if not isinstance(rev, str) or not FULL_SHA.fullmatch(rev):
+        raise ValueError(f"locked rev {rev!r} is not a full commit SHA")
+    if not isinstance(locked["narHash"], str) or not locked["narHash"]:
+        raise ValueError(f"locked source {locked} has no narHash")
     if type(locked["lastModified"]) is not int or locked["lastModified"] <= 0:
         raise ValueError(f"locked source {locked} has no valid lastModified")
     return locked

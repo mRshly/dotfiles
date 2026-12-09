@@ -30,6 +30,7 @@ jobs:
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           enable_kvm: false
+          github_access_token: ${{ github.token }}
 
       - name: Lock each input to its branch tip from seven days ago
         env:
@@ -68,9 +69,11 @@ jobs:
           git switch --create "$UPDATE_BRANCH"
           git -c user.name="$bot" -c user.email="${bot_id}+${bot}@users.noreply.github.com" \
             commit --message 'chore(nix): update flake inputs that finished the cooldown' -- flake.lock
-          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
-            "HEAD:refs/heads/${UPDATE_BRANCH}"
-          number=$(gh pr list --head "$UPDATE_BRANCH" --state open --json number --jq '.[0].number // empty')
+          gh auth setup-git
+          git push --force "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${UPDATE_BRANCH}"
+          number=$(gh api "repos/${GITHUB_REPOSITORY}/pulls" -X GET \
+            -f state=open -f head="${GITHUB_REPOSITORY_OWNER}:${UPDATE_BRANCH}" -f base="$BASE_BRANCH" \
+            --jq '.[0].number // empty')
           if [[ -n "$number" ]]; then
             gh pr edit "$number" --body-file "$RUNNER_TEMP/flake-update.md"
           else
