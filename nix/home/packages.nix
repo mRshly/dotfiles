@@ -39,7 +39,6 @@
     ghq
     gitleaks
     glow
-    gnupg
     gwq
     herdr
     hunk
