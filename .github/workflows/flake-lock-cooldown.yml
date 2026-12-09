@@ -35,10 +35,12 @@ jobs:
         uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           enable_kvm: false
+          github_access_token: ${{ github.token }}
 
       - name: Check the proposed flake.lock
         if: steps.lockfile.outputs.changed == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: nix run --no-update-lock-file .#check-update -- "$BASE_SHA" "$HEAD_SHA"
