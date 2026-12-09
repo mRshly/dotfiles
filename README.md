@@ -176,32 +176,34 @@ sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 
 ### Weekly dependency updates
 
-The [Renovate workflow](.github/workflows/renovate.yml) runs on Mondays at
-04:23 UTC (13:23 JST). When Nix inputs change, it opens one PR refreshing
-`flake.lock`. All PRs require a manual merge.
+The [flake update workflow](.github/workflows/flake-update.yml) runs on
+Mondays at 04:23 UTC (13:23 JST). For each direct input it looks up the
+branch's push history (GitHub's repository activity API) and locks the
+revision that was the branch tip seven days earlier. An input never moves back
+to an older commit. When `flake.lock` changes, the workflow pushes
+`automation/flake-update` and opens or refreshes one PR listing each input's
+old and new revision. All PRs require a manual merge.
 
 The [flake lock cooldown check](.github/workflows/flake-lock-cooldown.yml)
-compares the base and PR lockfiles. Changed inputs must have a `lastModified`
-timestamp at least seven days old. A failed check reports when the candidate
-becomes eligible. Rerun the failed job on the same PR commit after that time.
+compares the base and PR lockfiles. Every changed input must be a direct
+GitHub input whose source in `flake.nix` is unchanged, and its new revision
+must have become the branch tip at least seven days ago. A commit's own date
+is not trusted, because whoever creates the commit sets it. Indirect inputs
+and inputs that are added or point to a new source fail the check.
 
 1. [Register a private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
-   dedicated to Renovate, with webhooks disabled. Set these repository permissions:
-   - **Contents** and **Pull requests** to **Read and write** for update branches and PRs.
-   - **Issues** to **Read-only** for Renovate's repository initialization query.
+   for the update PRs, with webhooks disabled. Set these repository permissions:
+   - **Contents** and **Pull requests** to **Read and write** for the update branch and PR.
    - **Metadata** to **Read-only** (granted automatically).
-   Check the Actions logs for configuration and lock-file update errors.
+   A PR opened with the workflow's own `GITHUB_TOKEN` would not trigger the
+   required check, so the App's token is used instead.
 2. Install the App on **Only select repositories** and select only
    `mRshly/dotfiles`. Generate a private key. In the repository's **Settings →
-   Secrets and variables → Actions**, set `RENOVATE_APP_CLIENT_ID` as a
-   variable using the App's Client ID and `RENOVATE_APP_PRIVATE_KEY` as a
+   Secrets and variables → Actions**, set `FLAKE_UPDATE_APP_CLIENT_ID` as a
+   variable using the App's Client ID and `FLAKE_UPDATE_APP_PRIVATE_KEY` as a
    secret using the full PEM contents.
-3. Once the workflow and configuration are on the default branch, select
-   **Actions → Renovate → Run workflow** on that branch. Leave **Preview
-   updates without writing to GitHub** enabled for the first run. Check the
-   logs for a single Nix lock-file maintenance candidate and
-   any artifact errors. An up-to-date lockfile can produce no diff. To open
-   update PRs immediately, dispatch again with the preview option off.
+3. Select **Actions → Flake update → Run workflow** on the default branch to
+   run it immediately.
 
 Before merging a Nix update PR, check out its branch on an Apple Silicon Mac
 and run the two commands under **Daily build without activating** above.
@@ -301,11 +303,12 @@ mostly come in through those gaps.
 
 ### Weekly
 
-- Review Renovate's `flake.lock` PR once `flake-lock-cooldown` passes. For a
-  manual update, run `nix run .#update` from the checkout with a current lockfile.
-  It generates the candidate outside the checkout and replaces `flake.lock` only
-  when the same seven-day check passes. Then build, run `diff-closures` and
-  switch as above.
+- Review the flake update PR. For a manual update, run
+  `GH_TOKEN=$(gh auth token) nix run .#update` from the checkout with a current
+  lockfile (the token only raises the GitHub API rate limit). It selects the
+  same revisions as the workflow, checks the result with
+  `nix flake metadata --no-update-lock-file` and then replaces `flake.lock`.
+  Then build, run `diff-closures` and switch as above.
   Keep `flake.lock` in a separate commit so a bad update is easy to revert
   (`sudo darwin-rebuild --rollback` also works).
 - Update each active project: `nix flake update` or `devbox update`, review and
