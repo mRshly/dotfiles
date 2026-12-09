@@ -20,10 +20,6 @@
 
     taps = [
       {
-        name = "dotenvx/brew";
-        trusted = true;
-      }
-      {
         name = "k1low/tap";
         trusted = true;
       }
@@ -39,22 +35,11 @@
     #   make : brew 版は macOS 標準と衝突させない gmake として入る。
     #          nixpkgs 版は make を提供してしまう。
     #   mas  : nix-darwin の masApps が brew 版の mas を前提としている。
-    #   podman  : nixpkgs は 5.8.4 でメジャー 1 つ古い。podman-compose と
-    #          podman-tui は本体と API/CLI のバージョン整合が要るため、
-    #          導入経路を podman 本体に揃えて brew のままにする。
-    #   prek : nixpkgs は 0.4.4 で古い。commit hook は .githooks の素の
-    #          git hook が基本で、prek はそれで扱えない検査にだけ使う。
-    #   dotenvx : nixpkgs は 2.14.0 で brew (2.17.4) より古い。
     #   mo   : nixpkgs の mo は Bash 用 mustache テンプレートエンジンで別物。
     brews = [
       "gcc"
       "make"
       "mas"
-      "podman"
-      "podman-compose"
-      "podman-tui"
-      "prek"
-      "dotenvx/brew/dotenvx"
       "k1low/tap/mo"
       "readwise-cli"
     ];
@@ -80,7 +65,6 @@
       "steam"
       "vivaldi"
       "vlc"
-      "wezterm"
       "zed"
       "zen"
       # Docker Sandboxes の CLI。nixpkgs に無い。

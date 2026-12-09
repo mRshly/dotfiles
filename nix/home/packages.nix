@@ -31,6 +31,7 @@
     commitizen
     curl
     devbox
+    dotenvx
     eza
     fd
     fzf
@@ -51,11 +52,16 @@
     # しないが、package.json の scripts が node を呼ぶため本体も入れる。
     nodejs
     pnpm
+    podman
+    podman-compose
+    podman-tui
+    prek
     ripgrep
     rust-analyzer
     rustc
     rustfmt
     uv
+    wezterm
     wget
     yarn-berry
     zellij
