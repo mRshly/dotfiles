@@ -179,8 +179,10 @@ sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 The [flake update workflow](.github/workflows/flake-update.yml) runs on
 Mondays at 04:23 UTC (13:23 JST). For each direct input it looks up the
 branch's push history (GitHub's repository activity API) and locks the
-revision that was the branch tip seven days earlier. An input never moves back
-to an older commit. When `flake.lock` changes, the workflow pushes
+revision that was the branch tip seven days earlier. An input stays where it
+is if its locked revision became the branch tip after that time, so it never
+moves back to an older tip. A revision that was never the branch tip (for
+example a commit locked by hand) is replaced by the eligible tip. When `flake.lock` changes, the workflow pushes
 `automation/flake-update` and opens or refreshes one PR listing each input's
 old and new revision. All PRs require a manual merge.
 

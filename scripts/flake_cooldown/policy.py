@@ -38,13 +38,15 @@ def became_tip_by(tips, rev, cutoff, not_before):
 
 
 def eligible_tip(tips, locked_rev, cutoff):
+    newest = True
     for tip in tips:
+        if tip.kind == BRANCH_DELETION and (newest or tip.at <= cutoff):
+            raise ValueError(f"the branch was deleted at {utc(tip.at)}")
+        newest = False
         if tip.at > cutoff:
             if tip.rev == locked_rev:
                 return None
             continue
-        if tip.kind == BRANCH_DELETION:
-            raise ValueError(f"the branch was deleted at {utc(tip.at)}")
         return tip
     raise LookupError(f"branch history does not reach back to {utc(cutoff)}")
 
@@ -70,9 +72,9 @@ def _without_locked(node):
 def cooldown_failures(previous, candidate, tips_for, now):
     before = parse(previous)
     after = parse(candidate)
-    if direct_input_keys(before) != direct_input_keys(after):
-        return ["root: the direct inputs changed; review them manually"]
     before_nodes = input_nodes(before)
+    if before["nodes"][before["root"]] != after["nodes"][after["root"]] or set(before_nodes) != set(input_nodes(after)):
+        return ["root: the inputs or the set of lock nodes changed; review them manually"]
     direct = set(direct_input_keys(after).values())
     cutoff = now - COOLDOWN_SECONDS
     failures = []

@@ -98,6 +98,11 @@ class TipSelectionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             policy.eligible_tip(iter([tip("gone", 8 * DAY, policy.BRANCH_DELETION)]), sha("a"), NOW - WEEK)
 
+    def test_eligible_tip_fails_when_the_branch_is_deleted_now(self):
+        tips = [BranchTip("0" * 40, NOW - 2 * DAY, policy.BRANCH_DELETION), tip("b", 8 * DAY)]
+        with self.assertRaises(ValueError):
+            policy.eligible_tip(iter(tips), sha("a"), NOW - WEEK)
+
     def test_became_tip_by_requires_a_record_at_or_before_the_cutoff(self):
         tips = [tip("new", DAY), tip("old", WEEK)]
         self.assertTrue(policy.became_tip_by(iter(tips), sha("old"), NOW - WEEK, 0))
@@ -167,6 +172,8 @@ class CooldownCheckTest(unittest.TestCase):
             "locked host": edit(self.candidate, set_locked("nixpkgs", "host", "attacker.example")),
             "locked owner": edit(self.candidate, set_locked("nixpkgs", "owner", "someone")),
             "locked type": edit(self.candidate, set_locked("nixpkgs", "type", "gitlab")),
+            "root follows": edit(self.base, lambda nodes: nodes["root"]["inputs"].__setitem__("alias", ["nixpkgs"])),
+            "removed node": edit(self.base, lambda nodes: nodes.pop("nixpkgs_2")),
             "added": lock({"nixpkgs": (NIXPKGS, "old", NOW - 30 * DAY), "nix-darwin": (DARWIN, "d", NOW - 9 * DAY)},
                           {"nixpkgs_2": (NIXPKGS, "x", NOW - 30 * DAY)}),
         }
