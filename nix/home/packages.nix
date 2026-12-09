@@ -31,6 +31,7 @@
     commitizen
     curl
     devbox
+    dotenvx
     eza
     fd
     fzf
@@ -38,7 +39,6 @@
     ghq
     gitleaks
     glow
-    gnupg
     gwq
     herdr
     hunk
@@ -50,12 +50,17 @@
     # shebang で自前の nodejs を絶対指定するので PATH の node には依存
     # しないが、package.json の scripts が node を呼ぶため本体も入れる。
     nodejs
-    pnpm
+    pnpm-pinned
+    podman
+    podman-compose
+    podman-tui
+    prek
     ripgrep
     rust-analyzer
     rustc
     rustfmt
     uv
+    wezterm
     wget
     yarn-berry
     zellij

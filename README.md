@@ -207,6 +207,19 @@ Before merging a Nix update PR, check out its branch on an Apple Silicon Mac
 and run the two commands under **Daily build without activating** above.
 Review the `flake.lock` diff and the build result before merging.
 
+### Packages pinned ahead of nixpkgs
+
+`nix/overlays/pnpm.nix` builds pnpm 12.26.0 from source as `pnpm-pinned`,
+because nixpkgs has kept `pnpm_12` at 12.9.0
+([NixOS/nixpkgs#569968](https://github.com/NixOS/nixpkgs/pull/569968)).
+`flake.lock` does not pin this version, so the seven-day cooldown does not
+cover it. Pick a release that has been out for at least seven days.
+
+When you update `flake.lock`, compare
+`nix eval --raw .#darwinConfigurations.ShadowComet.pkgs.pnpm_12.version` with
+the pinned version. Once nixpkgs has caught up, delete the overlay and install
+`pnpm` from nixpkgs again.
+
 ### Fish plugins (not yet in Nix)
 
 Fish itself and its config are managed by Home Manager (`nix/home/programs/fish.nix`), but the [fisher](https://github.com/jorgebucaran/fisher) plugin manager and its plugins are not yet migrated and must still be installed manually:
