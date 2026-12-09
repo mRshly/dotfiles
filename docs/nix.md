@@ -4,25 +4,7 @@ Operational notes for Nix flakes, Homebrew, Fish plugins, and per-project enviro
 
 ## Weekly Dependency Updates
 
-- [`.github/workflows/flake-update.yml`](../.github/workflows/flake-update.yml) runs on Mondays at 04:23 UTC (13:23 JST). Each direct input is locked to the revision that was the branch tip at least 7 days earlier, and changes are opened as a PR on `automation/flake-update` for manual merge.
-- [`.github/workflows/flake-lock-cooldown.yml`](../.github/workflows/flake-lock-cooldown.yml) verifies that every changed input in a PR is an unchanged direct GitHub input whose new revision became the branch tip at least 7 days ago.
-
-Manual update from a local checkout:
-
-```bash
-GH_TOKEN=$(gh auth token) nix run .#update
-```
-
-Before merging an update PR, check out the branch on an Apple Silicon Mac, run `nix flake check` and `darwin-rebuild build --flake ".#$(scutil --get LocalHostName)"`, and inspect the `flake.lock` diff and build result.
-
-### GitHub App Setup (for the Update Workflow)
-
-PRs opened with `GITHUB_TOKEN` do not trigger required checks, so the workflow uses a private GitHub App:
-
-1. Register a private GitHub App with webhooks disabled and repository permissions **Contents: Read and write**, **Pull requests: Read and write**, and **Metadata: Read-only**.
-2. Install it only on `mRshly/dotfiles` and generate a private key.
-3. In **Settings → Secrets and variables → Actions**, set variable `FLAKE_UPDATE_APP_CLIENT_ID` and secret `FLAKE_UPDATE_APP_PRIVATE_KEY` (full PEM).
-4. Trigger manually via **Actions → Flake update → Run workflow** on the default branch.
+See [docs/flake-update.md](flake-update.md) for how the 7-day cooldown updater (`nix run .#update`), PR check (`nix run .#check-update`), and GitHub App workflow work.
 
 ## Pinned Overlays
 
