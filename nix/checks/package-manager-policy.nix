@@ -1,6 +1,6 @@
-# README の「Package manager quarantine」の表が、Home Manager で宣言した
+# docs/security.md の「Package manager quarantine」の表が、Home Manager で宣言した
 # 実際の設定値と一致しているかを検査する。nix flake check から呼ばれる。
-{ pkgs, lib, hmConfig, readme }:
+{ pkgs, lib, hmConfig, doc }:
 
 let
   marker = "package-manager-policy";
@@ -58,7 +58,7 @@ let
     in
     "| ${t.name} | `${t.file}` | ${lib.concatStringsSep ", " cells} |";
 
-  # assertions は system の build 時にしか評価されないため、README と揃えて
+  # assertions は system の build 時にしか評価されないため、docs/security.md と揃えて
   # 下限を割った変更も flake check で落ちるようにここで評価する。
   failedAssertions = map (a: a.message) (lib.filter (a: !a.assertion) hmConfig.assertions);
 
@@ -73,11 +73,11 @@ in
 pkgs.runCommand "check-${marker}" { } ''
   # マーカー間を抜き出し、リスト内に置けるよう行頭の空白は無視して比較する。
   awk '/<!-- BEGIN generated: ${marker} -->/{f=1;next} /<!-- END generated: ${marker} -->/{f=0} f' \
-    ${readme} | sed 's/^ *//' > actual
+    ${doc} | sed 's/^ *//' > actual
 
   if ! diff -u ${expected} actual; then
     echo
-    echo "README.md の <!-- BEGIN generated: ${marker} --> ブロックが"
+    echo "docs/security.md の <!-- BEGIN generated: ${marker} --> ブロックが"
     echo "nix/home/programs/package-managers.nix の設定と一致しません。"
     echo "期待される内容:"
     cat ${expected}

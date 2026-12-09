@@ -1,384 +1,60 @@
 # Dotfiles
 
-## How to manage my dotfiles
+macOS dotfiles managed with [chezmoi](https://www.chezmoi.io/), Nix flakes (`nix-darwin` + Home Manager), Homebrew, and [apm](https://github.com/microsoft/apm).
 
-Managed by chezmoi, Nix flakes, nix-darwin, Home Manager, and Homebrew.
+## Hosts
 
-## First step
+- `ShadowComet` — M1 MacBook Air (`shadowcomet`)
+- `ShadowMercury` — M4 Mac mini (`shadowmercury`)
 
-Clone this repository and run the initial script once. It sets up the
-repository-local settings that a clone does not carry, such as the commit
-hooks. It is safe to run again.
+## Initial Setup
 
-```bash
-./scripts/init.sh
-```
+1. Configure repository-local git hooks (idempotent):
 
-Then follow the [Nix workflow](#nix-workflow) below to install packages via nix-darwin/Home Manager.
+   ```bash
+   ./scripts/init.sh
+   ```
 
-## Supported Platforms
+2. Bootstrap `nix-darwin` using the revision pinned in `flake.lock` (replace `ShadowMercury` with the target host):
 
-- [x] MacOS
-- [ ] Linux
-- [ ] Windows
+   ```bash
+   nix flake check
+   nix build .#darwinConfigurations.ShadowMercury.system
+   sudo nix run "github:nix-darwin/nix-darwin/$(jq -r '.nodes["nix-darwin"].locked.rev' flake.lock)#darwin-rebuild" -- switch --flake .#ShadowMercury
+   ```
 
-## Apply config
+3. Apply dotfiles and user-scope agent skills:
 
-```bash
-chezmoi apply
-```
+   ```bash
+   chezmoi apply
+   ```
 
-## RunCat Neo: Codex usage
+## Daily Usage
 
-Apply the Codex hook and converter with `chezmoi apply`. Restart Codex, open
-`/hooks`, and trust the new user-level `Stop` hook when prompted.
-
-After the first completed Codex turn creates `~/.codex/runcat-usage.json`, open
-RunCat Neo settings and add that file as a Custom Metrics source named `Codex`.
-This file-selection step grants RunCat Neo the required macOS sandbox access.
-
-## RunCat Neo: Antigravity CLI usage
-
-Apply the Antigravity CLI status line files with `chezmoi apply`. The status
-line script writes `~/.gemini/antigravity-cli/runcat-usage.json` on each
-refresh. Once the file exists, open RunCat Neo settings and add it as a Custom
-Metrics source named `Antigravity` to grant macOS sandbox access.
-
-## herdr: Claude Code and Codex
-
-[herdr](https://herdr.dev) is installed from nixpkgs (`nix/home/packages.nix`).
-Its Claude Code and Codex integrations are checked in here instead of being
-written by `herdr integration install`:
-
-- `dot_claude/hooks/executable_herdr-agent-state.sh` and the `SessionStart`
-  hook in `dot_claude/private_settings.json.tmpl`
-- `private_dot_codex/executable_herdr-agent-state.sh` and the `SessionStart`
-  hook in `private_dot_codex/hooks.json`
-
-The herdr skill comes from upstream (`herdrdev/herdr/skills/herdr` in
-`apm/apm.yml`, pinned to a commit) and is deployed by [apm](#agent-skills-apm).
-
-Do not run `herdr integration install` on the target: it does not recognise
-the `$HOME` form of the hook command and adds a second entry, which the next
-`chezmoi apply` then reverts. After upgrading herdr, regenerate the hook
-scripts in a scratch directory and copy them in, then move the skill's pin in
-`apm/apm.yml` to the commit of the new release:
-
-```bash
-d=$(mktemp -d); mkdir "$d/claude" "$d/codex"
-CLAUDE_CONFIG_DIR="$d/claude" herdr integration install claude
-CODEX_HOME="$d/codex" herdr integration install codex
-cp "$d/claude/hooks/herdr-agent-state.sh" dot_claude/hooks/executable_herdr-agent-state.sh
-cp "$d/codex/herdr-agent-state.sh" private_dot_codex/executable_herdr-agent-state.sh
-```
-
-Restart Codex, open `/hooks`, and trust the new `SessionStart` hook.
-
-Claude Code's `worktree.baseRef` is `head`: a worktree made with
-`EnterWorktree` starts from the local HEAD instead of `origin/<default>`.
-With the default (`fresh`), unpushed local commits are missing from the
-worktree, and a session can start from the wrong base without noticing.
-
-## Agent skills: apm
-
-Skills for Claude Code and Codex are managed by
-[apm](https://github.com/microsoft/apm) (`apm-cli` from nixpkgs) at user scope.
-
-- `apm/apm.yml` is the manifest. `~/.apm/apm.yml` is a chezmoi symlink to it,
-  so `apm install -g <pkg>` edits the file in this repository.
-- `apm/skills/<name>/` is where skills written in this repository go (there
-  are none at the moment). The `apm/` directory is in `.chezmoiignore`; apm
-  copies each skill to `~/.claude/skills/<name>` (Claude Code) and
-  `~/.agents/skills/<name>` (Codex).
-- `run_onchange_after_apm-install.sh.tmpl` runs `apm install -g` on
-  `chezmoi apply` whenever the manifest or a skill changes. A skill removed
-  from the manifest is removed from both targets.
-
-`~/.apm/apm.lock.yaml` is not tracked: apm replaces it with a regular file
-(atomic rename), which would break a symlink. Third-party packages are pinned
-in the manifest to a commit SHA (`owner/repo/path#<sha>`) so both hosts resolve
-the same content.
-
-The private `mRshly/skills` bundle tracks `main` over SSH and installs only
-the skills named in its `skills:` list; a skill added to the bundle is not
-deployed until it is added there. To fetch new skills or changes from that repository on
-an existing machine, run `apm update -g mRshly/skills`. APM records the
-resolved commit in the local lockfile.
-
-To add a third-party skill, install it at user scope from `~`, then pin it:
-
-```bash
-cd ~ && apm install -g owner/repo/path
-# Take resolved_commit for the package from ~/.apm/apm.lock.yaml, append it
-# to the new line in apm/apm.yml as `#<sha>`, then:
-chezmoi apply
-```
-
-Always pass `-g`. Without it, apm treats the current directory as a project:
-inside this repository it writes `apm.yml`, `apm.lock.yaml`, `.claude/skills/`
-and a `.gitignore` entry here, and it probes the remote owner's
-`.github-private` / `.github` repositories for an org policy (the
-`Policy repo ... not found` warning).
-
-Do not put skills directly in `~/.claude/skills` or `~/.agents/skills` with the
-same name as an apm skill: apm refuses to overwrite unmanaged files.
-
-## Codex config.toml
-
-Codex writes runtime state (project trust, `hooks.state` hashes, marketplace
-revisions, desktop appearance) back into `~/.codex/config.toml`, so the file is
-not managed as a whole. `private_dot_codex/modify_private_config.toml` is a
-chezmoi modify template that only ensures the keys it lists and returns the
-live file byte-for-byte when they are already set. When any of them differs,
-it rewrites the whole file with `toToml`: keys it does not manage keep their
-values, but their order and indentation change. Add shared settings to that
-template; never `chezmoi re-add ~/.codex/config.toml`.
-
-The default permission profile, `workspace-herdr`, is the workspace sandbox
-plus access to the herdr socket. The template removes the old `herdr-worker`
-profile from the Herdr chief-worker setup.
-
-Tests run with a Python that has `tomllib` (the system `python3` is 3.9):
-
-```bash
-uv run --no-project python -m unittest tests/test_codex_config_modify.py tests/test_codex_rules.py
-```
-
-When the Claude Code deny/ask lists change, update
-`private_dot_codex/rules/claude-parity.rules` and
-`tests/test_codex_rules.py` too. Codex's own "always allow" choices keep going
-to the unmanaged `~/.codex/rules/default.rules`.
-
-## Antigravity CLI settings.json
-
-Antigravity CLI writes runtime state (`model`, `trustedWorkspaces`, `/config`
-changes) back into `~/.gemini/antigravity-cli/settings.json` and normalizes the
-file on startup, so it is not managed as a whole.
-`dot_gemini/antigravity-cli/modify_private_settings.json` is a chezmoi modify
-template that only ensures the `statusLine` block pointing at
-`~/.gemini/antigravity-cli/usage-statusline.py` and returns the live file
-byte-for-byte when it is already set. Never run
-`chezmoi re-add ~/.gemini/antigravity-cli/settings.json`.
-
-## Nix workflow
-
-Two Apple Silicon hosts share the packages and Home Manager modules under `nix/darwin` and `nix/home`. Machine-specific settings stay under `nix/hosts`.
-
-- `ShadowComet`: M1 MacBook Air (`shadowcomet`)
-- `ShadowMercury`: M4 Mac mini (`shadowmercury`)
-
-First-time nix-darwin install on ShadowMercury:
-
-```bash
-nix flake check
-nix build .#darwinConfigurations.ShadowMercury.system
-# Run the nix-darwin revision pinned in flake.lock, not the latest master,
-# because this runs as root.
-sudo nix run "github:nix-darwin/nix-darwin/$(jq -r '.nodes["nix-darwin"].locked.rev' flake.lock)#darwin-rebuild" -- switch --flake .#ShadowMercury
-```
-
-Daily build without activating:
+Build, review the closure diff, and activate system/Home Manager changes:
 
 ```bash
 nix flake check
 darwin-rebuild build --flake ".#$(scutil --get LocalHostName)"
-```
-
-Activate after reviewing the build. System activation must run as root, so
-`sudo` is required for `switch`:
-
-```bash
+nix store diff-closures /run/current-system ./result
 sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
 ```
 
-
-### Weekly dependency updates
-
-The [flake update workflow](.github/workflows/flake-update.yml) runs on
-Mondays at 04:23 UTC (13:23 JST). For each direct input it looks up the
-branch's push history (GitHub's repository activity API) and locks the
-revision that was the branch tip seven days earlier. An input stays where it
-is if its locked revision became the branch tip after that time, so it never
-moves back to an older tip. A revision that was never the branch tip (for
-example a commit locked by hand) is replaced by the eligible tip. When `flake.lock` changes, the workflow pushes
-`automation/flake-update` and opens or refreshes one PR listing each input's
-old and new revision. All PRs require a manual merge.
-
-The [flake lock cooldown check](.github/workflows/flake-lock-cooldown.yml)
-compares the base and PR lockfiles. Every changed input must be a direct
-GitHub input whose source in `flake.nix` is unchanged, and its new revision
-must have become the branch tip at least seven days ago. A commit's own date
-is not trusted, because whoever creates the commit sets it. Indirect inputs
-and inputs that are added or point to a new source fail the check.
-
-1. [Register a private GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)
-   for the update PRs, with webhooks disabled. Set these repository permissions:
-   - **Contents** and **Pull requests** to **Read and write** for the update branch and PR.
-   - **Metadata** to **Read-only** (granted automatically).
-   A PR opened with the workflow's own `GITHUB_TOKEN` would not trigger the
-   required check, so the App's token is used instead.
-2. Install the App on **Only select repositories** and select only
-   `mRshly/dotfiles`. Generate a private key. In the repository's **Settings →
-   Secrets and variables → Actions**, set `FLAKE_UPDATE_APP_CLIENT_ID` as a
-   variable using the App's Client ID and `FLAKE_UPDATE_APP_PRIVATE_KEY` as a
-   secret using the full PEM contents.
-3. Select **Actions → Flake update → Run workflow** on the default branch to
-   run it immediately.
-
-Before merging a Nix update PR, check out its branch on an Apple Silicon Mac
-and run the two commands under **Daily build without activating** above.
-Review the `flake.lock` diff and the build result before merging.
-
-### Packages pinned ahead of nixpkgs
-
-`nix/overlays/pnpm.nix` builds pnpm 12.26.0 from source as `pnpm-pinned`,
-because nixpkgs has kept `pnpm_12` at 12.9.0
-([NixOS/nixpkgs#569968](https://github.com/NixOS/nixpkgs/pull/569968)).
-`flake.lock` does not pin this version, so the seven-day cooldown does not
-cover it. Pick a release that has been out for at least seven days.
-
-When you update `flake.lock`, compare
-`nix eval --raw .#darwinConfigurations.ShadowComet.pkgs.pnpm_12.version` with
-the pinned version. Once nixpkgs has caught up, delete the overlay and install
-`pnpm` from nixpkgs again.
-
-### Fish plugins (not yet in Nix)
-
-Fish itself and its config are managed by Home Manager (`nix/home/programs/fish.nix`), but the [fisher](https://github.com/jorgebucaran/fisher) plugin manager and its plugins are not yet migrated and must still be installed manually:
+Apply dotfiles and `apm` skill changes:
 
 ```bash
-curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source && fisher install jorgebucaran/fisher
-fisher install jethrokuan/z patrickf1/fzf.fish edc/bass
+chezmoi apply
 ```
 
-### Fish completions
+## Checks & Tests
 
-`nix/home/programs/fish-completions.nix` declares where completions for Nix and
-Homebrew tools come from. Nix packages ship their own and need no entry. The
-module adds Homebrew's `vendor_completions.d` to `fish_complete_path`. A tool
-that ships none, such as `op`, gets a `completions/<cmd>.fish` that runs its
-generator the first time fish completes it. Do not `source` completions in
-`config.fish`: Home Manager resets `fish_complete_path` at its end, which
-drops completions that are already loaded.
+```bash
+nix flake check
+uv run --no-project python -m unittest discover -s tests
+```
 
-## Homebrew
+## Documentation
 
-Homebrew is managed declaratively by the nix-darwin `homebrew` module in
-`nix/darwin/homebrew.nix`, with `onActivation.cleanup = "uninstall"`.
-
-Anything not declared there is uninstalled on every `darwin-rebuild switch`.
-This covers formulae, casks, taps, and Mac App Store apps. A manual
-`brew install` only survives until the next switch, so add it to
-`nix/darwin/homebrew.nix` to keep it.
-
-Packages live in Homebrew only when they cannot move to nixpkgs. The reason for
-each one is recorded as a comment above the `brews` list.
-
-## Per-project development environments
-
-Global tools live in `nix/home/packages.nix`. Project-specific toolchains are
-pinned inside each project with one of the following two options (mise and
-other version managers are not used):
-
-- **Nix flake** (`flake.nix` with a `devShells` output): enter with
-  `nix develop`. Use this when the project already uses Nix or needs full
-  control over the environment.
-- **devbox** (`devbox.json`): enter with `devbox shell`, or run a command with
-  `devbox run <script>`. Use this for a lighter setup or when non-Nix users
-  and CI need the same environment. `devbox global` is not used.
-
-## Security maintenance
-
-Nix pins the toolchain (node, pnpm, yarn, uv, ...) with hashes and signed
-binary caches. It does **not** protect the packages those tools download from
-npm / PyPI, Homebrew, or code fetched at run time. Supply chain attacks
-(malicious releases, compromised maintainer accounts, install-script worms)
-mostly come in through those gaps.
-
-### Daily
-
-- **Build before switch, and review what changed.**
-
-  ```bash
-  darwin-rebuild build --flake ".#$(scutil --get LocalHostName)"
-  nix store diff-closures /run/current-system ./result
-  sudo darwin-rebuild switch --flake ".#$(scutil --get LocalHostName)"
-  ```
-
-  Unexpected new packages or version jumps are the signal to stop.
-- **Review lockfile diffs before committing or installing.** This covers
-  `flake.lock`, `devbox.lock`, `pnpm-lock.yaml`, `package-lock.json`,
-  `yarn.lock` and `uv.lock`. Check that the sources are the expected
-  repositories and registries, not forks or tarball URLs.
-- **Install from the lockfile only:** `pnpm install --frozen-lockfile`,
-  `npm ci`, `yarn install --immutable`, `uv sync --locked`. Add or upgrade a
-  dependency as a separate, intentional step.
-- **Do not run unpinned remote code.** Avoid `npx <pkg>`, `pnpm dlx`, `uvx`,
-  `nix run github:owner/repo` and `curl ... | sh` without a pinned version or
-  revision. Pin it (`npx pkg@1.2.3`, `github:owner/repo/<rev>`) when you need it.
-- **Read before entering a cloned project.** `nix develop` runs `shellHook`;
-  `devbox shell` runs `init_hook` and plugins. Read them first in repositories
-  you do not own. Answer **no** when a flake asks to accept its `nixConfig`
-  (extra substituters or trusted keys).
-
-### Weekly
-
-- Review the flake update PR. For a manual update, run
-  `GH_TOKEN=$(gh auth token) nix run .#update` from the checkout with a current
-  lockfile (the token only raises the GitHub API rate limit). It selects the
-  same revisions as the workflow, checks the result with
-  `nix flake metadata --no-update-lock-file` and then replaces `flake.lock`.
-  Then build, run `diff-closures` and switch as above.
-  Keep `flake.lock` in a separate commit so a bad update is easy to revert
-  (`sudo darwin-rebuild --rollback` also works).
-- Update each active project: `nix flake update` or `devbox update`, review and
-  commit the lockfile. Old nixpkgs revisions keep unpatched CVEs.
-- Homebrew is not pinned: run `brew outdated` and upgrade on purpose.
-  Casks also update themselves.
-- Check advisories for the projects you work on (`pnpm audit`, `npm audit`,
-  GitHub Dependabot alerts).
-
-### Rules to keep
-
-- **Nix daemon:** keep `trusted-users = root`, `require-sigs = true` and only
-  `cache.nixos.org` as substituter. Adding yourself to `trusted-users` is
-  equivalent to root, because it lets any flake add caches and keys. Check
-  `/etc/nix/nix.conf` on both hosts (ShadowMercury is managed by Determinate).
-- **Package manager quarantine:** `nix/home/programs/package-managers.nix`
-  makes the user configs skip releases younger than 7 days and keeps
-  dependency install scripts disabled. Do not edit the generated files by hand.
-  Build-time assertions reject values below this floor, and `nix flake check`
-  fails when the table below differs from the Home Manager settings.
-
-  <!-- BEGIN generated: package-manager-policy -->
-  | Tool | File | Setting |
-  | ---- | ---- | ------- |
-  | npm | `~/.npmrc` | `ignore-scripts=true`, `min-release-age=7` |
-  | pnpm | `~/.config/pnpm/config.yaml` | `minimumReleaseAge: 10080`, `strictDepBuilds: true` |
-  | yarn | `~/.yarnrc.yml` | `enableScripts: false`, `npmMinimalAgeGate: 10080` |
-  | uv | `~/.config/uv/uv.toml` | `exclude-newer = "7 days"` |
-  | bun | `~/.config/.bunfig.toml` | `install.minimumReleaseAge = 604800` |
-  <!-- END generated: package-manager-policy -->
-
-  When an urgent security fix cannot wait, override it per project or per
-  command (for example `pnpm-workspace.yaml` `minimumReleaseAgeExclude`,
-  `npm install --min-release-age=0`, `uv lock --exclude-newer-package`).
-  Allow a dependency's build script per project only after reading it
-  (`pnpm approve-builds`, `dependenciesMeta` in yarn).
-
-- **Homebrew taps** are arbitrary Ruby from GitHub. Add a third-party tap only
-  when nixpkgs cannot provide the tool, and record why in
-  `nix/darwin/homebrew.nix`.
-- **Secrets:** run `./scripts/init.sh` after cloning so the gitleaks
-  pre-commit hook is active. Keep tokens in 1Password / dotenvx, never in this repository.
-- **Fisher** is installed by `curl | source` from `main`. Read the script
-  first, or pin it to a release tag.
-
-## Keyboardio Atreus
-
-Keymaps and flashing scripts for my
-[Keyboardio Atreus](https://shop.keyboard.io/products/keyboardio-atreus) live in
-a separate repository: [mRshly/atreus-config](https://github.com/mRshly/atreus-config).
-
-`nix/home/programs/fish.nix` exports `KALEIDOSCOPE_DIR`, which those scripts use
-to locate [Kaleidoscope](https://github.com/keyboardio/Kaleidoscope).
+- [docs/nix.md](docs/nix.md) — Weekly flake updates, pinned overlays, Homebrew, manual Fish plugins, per-project environments
+- [docs/agents.md](docs/agents.md) — `apm` skills, `herdr` upgrades, partial `modify_` configs, RunCat Neo setup
+- [docs/security.md](docs/security.md) — Supply-chain maintenance routines and package-manager quarantine policy

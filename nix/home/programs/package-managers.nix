@@ -9,7 +9,7 @@
 # コマンドライン引数で個別に上書きする。
 # 本体 (nodejs / pnpm / yarn-berry / uv / bun) は packages.nix で管理する。
 #
-# 値を変えたら README の表も更新すること。nix flake check
+# 値を変えたら docs/security.md の表も更新すること。nix flake check
 # (nix/checks/package-manager-policy.nix) が不一致を検出する。
 let
   minimumReleaseAgeDays = 7;
@@ -87,7 +87,7 @@ in
       };
     };
 
-    # README との一致だけでは、両方を揃えて緩めた変更を検出できない。
+    # docs/security.md との一致だけでは、両方を揃えて緩めた変更を検出できない。
     # 7 日・install script 無効を下限として build 時に強制する。
     assertions = [
       {

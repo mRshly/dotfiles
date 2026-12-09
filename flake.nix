@@ -73,14 +73,14 @@
         };
       };
 
-      # nix flake check で README と Home Manager の設定のずれを検出する。
+      # nix flake check で docs/security.md と Home Manager の設定のずれを検出する。
       # Home Manager のモジュールは両ホスト共通なので片方で検査すれば足りる。
       checks.aarch64-darwin.package-manager-policy =
         import ./nix/checks/package-manager-policy.nix {
           pkgs = nixpkgs.legacyPackages.aarch64-darwin;
           inherit (nixpkgs) lib;
           hmConfig = self.darwinConfigurations.ShadowComet.config.home-manager.users.shadowcomet;
-          readme = ./README.md;
+          doc = ./docs/security.md;
         };
     };
 }
