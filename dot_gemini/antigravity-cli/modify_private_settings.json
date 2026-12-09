@@ -1,0 +1,53 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  ~/.gemini/antigravity-cli/settings.json は Antigravity CLI が model や
+  trustedWorkspaces 等を書き戻し、起動時にデフォルト値を取り除いて整形し直す
+  可変ファイル。丸ごとは管理せず、statusLine だけを保証する。
+  - 既に揃っていれば live の内容をバイト単位でそのまま返し、
+    CLI の整形との差分を作らない。
+  - 食い違えば JSON を書き出し直す (管理しないキーは残す)。
+  chezmoi re-add は使わないこと (マシン固有の状態を取り込んでしまう)。
+*/ -}}
+{{- $command := "~/.gemini/antigravity-cli/usage-statusline.py" -}}
+{{- $cfg := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $cfg = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $rawStatusLine := get $cfg "statusLine" -}}
+{{- $statusLine := dict -}}
+{{- $ok := true -}}
+{{- if kindIs "map" $rawStatusLine -}}
+{{-   $statusLine = $rawStatusLine -}}
+{{-   $rawCommand := get $statusLine "command" -}}
+{{-   if not (and (kindIs "string" $rawCommand) (eq $rawCommand $command)) -}}
+{{-     $ok = false -}}
+{{-   end -}}
+{{-   $rawStack := get $statusLine "stack_with_default" -}}
+{{-   if not (and (kindIs "bool" $rawStack) $rawStack) -}}
+{{-     $ok = false -}}
+{{-   end -}}
+{{-   if hasKey $statusLine "type" -}}
+{{-     $rawType := get $statusLine "type" -}}
+{{-     if not (and (kindIs "string" $rawType) (eq $rawType "command")) -}}
+{{-       $ok = false -}}
+{{-     end -}}
+{{-   end -}}
+{{-   if hasKey $statusLine "enabled" -}}
+{{-     $rawEnabled := get $statusLine "enabled" -}}
+{{-     if not (and (kindIs "bool" $rawEnabled) $rawEnabled) -}}
+{{-       $ok = false -}}
+{{-     end -}}
+{{-   end -}}
+{{- else -}}
+{{-   $ok = false -}}
+{{- end -}}
+{{- if $ok -}}
+{{ .chezmoi.stdin }}
+{{- else -}}
+{{-   $_ := set $statusLine "type" "command" -}}
+{{-   $_ = set $statusLine "command" $command -}}
+{{-   $_ = set $statusLine "stack_with_default" true -}}
+{{-   $_ = unset $statusLine "enabled" -}}
+{{-   $_ = set $cfg "statusLine" $statusLine -}}
+{{ toPrettyJson $cfg }}
+{{ end -}}

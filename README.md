@@ -37,6 +37,13 @@ After the first completed Codex turn creates `~/.codex/runcat-usage.json`, open
 RunCat Neo settings and add that file as a Custom Metrics source named `Codex`.
 This file-selection step grants RunCat Neo the required macOS sandbox access.
 
+## RunCat Neo: Antigravity CLI usage
+
+Apply the Antigravity CLI status line files with `chezmoi apply`. The status
+line script writes `~/.gemini/antigravity-cli/runcat-usage.json` on each
+refresh. Once the file exists, open RunCat Neo settings and add it as a Custom
+Metrics source named `Antigravity` to grant macOS sandbox access.
+
 ## herdr: Claude Code and Codex
 
 [herdr](https://herdr.dev) is installed from nixpkgs (`nix/home/packages.nix`).
@@ -141,6 +148,17 @@ When the Claude Code deny/ask lists change, update
 `private_dot_codex/rules/claude-parity.rules` and
 `tests/test_codex_rules.py` too. Codex's own "always allow" choices keep going
 to the unmanaged `~/.codex/rules/default.rules`.
+
+## Antigravity CLI settings.json
+
+Antigravity CLI writes runtime state (`model`, `trustedWorkspaces`, `/config`
+changes) back into `~/.gemini/antigravity-cli/settings.json` and normalizes the
+file on startup, so it is not managed as a whole.
+`dot_gemini/antigravity-cli/modify_private_settings.json` is a chezmoi modify
+template that only ensures the `statusLine` block pointing at
+`~/.gemini/antigravity-cli/usage-statusline.py` and returns the live file
+byte-for-byte when it is already set. Never run
+`chezmoi re-add ~/.gemini/antigravity-cli/settings.json`.
 
 ## Nix workflow
 
