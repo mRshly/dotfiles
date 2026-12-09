@@ -19,6 +19,9 @@ dependencies:
       ref: main
       skills: [paki-pr, skill-authoring, tips-to-notes]
     - herdrdev/herdr/skills/herdr#ee5bfb5041bb3e4a49d591c72308aae3c81ecdde
+    - git: ssh://git@github.com/mRshly/chief-of-staff.git
+      ref: main
+      skills: [chief-of-staff-record, chief-of-staff-retrospective]
     # 本文は `hunk skill show` が返すポインタ版。全文版 (packages/hunk/skills)
     # と違い、nixpkgs の hunk を更新しても手順が CLI の版とずれない。
     - modem-dev/hunk/.agents/skills/hunk-review#03f7ea41946da29e6e814165af70247fdca03912
