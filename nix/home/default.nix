@@ -3,6 +3,7 @@
 {
   imports = [
     ./packages.nix
+    ./programs/direnv.nix
     ./programs/fish.nix
     ./programs/fish-completions.nix
     ./programs/git.nix
