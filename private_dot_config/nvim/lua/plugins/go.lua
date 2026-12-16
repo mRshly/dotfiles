@@ -24,4 +24,11 @@ return {
       end, opts.ensure_installed or {})
     end,
   },
+  {
+    "jay-babu/mason-nvim-dap.nvim",
+    optional = true,
+    opts = {
+      automatic_installation = { exclude = { "delve" } },
+    },
+  },
 }
