@@ -62,6 +62,6 @@ uv run --no-project python -m unittest discover -s tests
 ## Documentation
 
 - [docs/flake-update.md](docs/flake-update.md) — How `flake.lock` 7-day cooldown updates and CI checks work
-- [docs/nix.md](docs/nix.md) — Pinned overlays, Homebrew, manual Fish plugins, per-project environments
+- [docs/nix.md](docs/nix.md) — Homebrew, manual Fish plugins, per-project environments
 - [docs/agents.md](docs/agents.md) — `apm` skills, `herdr` upgrades, partial `modify_` configs, RunCat Neo setup
 - [docs/security.md](docs/security.md) — Supply-chain maintenance routines and package-manager quarantine policy
