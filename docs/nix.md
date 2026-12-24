@@ -6,18 +6,6 @@ Operational notes for Nix flakes, Homebrew, Fish plugins, and per-project enviro
 
 See [docs/flake-update.md](flake-update.md) for how the 7-day cooldown updater (`nix run .#update`), PR check (`nix run .#check-update`), and GitHub App workflow work.
 
-## Pinned Overlays
-
-`nix/overlays/pnpm.nix` pins `pnpm-pinned` ahead of `nixpkgs`. Because `flake.lock` does not cover it, pick a release that is at least 7 days old when bumping.
-
-On `flake.lock` updates, check whether `nixpkgs` has caught up:
-
-```bash
-nix eval --raw .#darwinConfigurations.ShadowComet.pkgs.pnpm_12.version
-```
-
-Once it catches up, remove the overlay and switch back to `pkgs.pnpm`.
-
 ## Homebrew
 
 Managed declaratively in `nix/darwin/homebrew.nix` with `onActivation.cleanup = "uninstall"`. Anything installed manually via `brew install` is removed on the next `darwin-rebuild switch`, so declare persistent formulae, casks, taps, and Mac App Store apps there. Keep packages in nixpkgs whenever possible.
