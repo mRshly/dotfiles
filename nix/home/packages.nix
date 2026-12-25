@@ -40,7 +40,6 @@
     gitleaks
     glow
     gwq
-    herdr
     hunk
     just
     lazygit
