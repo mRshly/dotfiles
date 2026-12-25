@@ -54,12 +54,25 @@ def _is_expected(character, before, after):
     return False
 
 
+def _is_suspicious(line, index):
+    return _is_hidden(line[index]) and not _is_expected(
+        line[index], line[max(0, index - 2):index], line[index + 1:index + 2])
+
+
+def _code_point(character):
+    return f"U+{ord(character):04X}"
+
+
 def _hidden_in_line(line):
     line = VISIBLE_COLOR.sub(" ", line)
-    return Counter(
-        f"U+{ord(character):04X}" for index, character in enumerate(line)
-        if _is_hidden(character) and not _is_expected(
-            character, line[max(0, index - 2):index], line[index + 1:index + 2]))
+    return Counter(_code_point(character) for index, character in enumerate(line) if _is_suspicious(line, index))
+
+
+def reveal(text):
+    return "\n".join(
+        "".join(f"<{_code_point(character)}>" if _is_suspicious(line, index) else character
+                for index, character in enumerate(line))
+        for line in text.split("\n"))
 
 
 def inspect_text(text):

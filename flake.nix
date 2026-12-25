@@ -77,8 +77,14 @@
           review-material = app {
             name = "review-material";
             package = "dotfiles_review";
-            arguments = "${self}";
+            arguments = "material ${self}";
             description = "Collect the material for reviewing a pull request";
+          };
+          review = app {
+            name = "review";
+            package = "dotfiles_review";
+            arguments = "review ${self}";
+            description = "Review a pull request with an agent in a disposable sandbox";
           };
         });
 

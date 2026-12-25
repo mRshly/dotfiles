@@ -12,7 +12,7 @@ def evaluate(flake, lock):
     output = subprocess.run(
         ["nix", "eval", "--json", "--no-allow-import-from-derivation", "--no-write-lock-file",
          f"{flake}#lib.reviewPackages", "--apply", f"review: review {nix_string(lock)}"],
-        check=True, stdout=subprocess.PIPE).stdout
+        check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
     return {package["name"]: package for package in json.loads(output)}
 
 

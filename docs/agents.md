@@ -32,9 +32,21 @@ Caveats:
 /dotfiles-review <pr-number>
 ```
 
-It collects its material with `nix run .#review-material -- <pr-number> <new-directory>`, which reads the public GitHub API: the PR diff, the upstream diff and provenance (rewritten history, commits outside the tracked branch, unverified signatures, first-time authors) of each changed input, and the definition diff and release notes of each package in `nix/home/packages.nix` whose version changed. It also lists characters in that material that a reader cannot see, such as zero-width, bidirectional and tag characters, in `hidden-characters.json`. This does not detect instructions written in visible text. Set `GH_TOKEN` if the API rate limit is reached.
+It runs `nix run .#review -- <pr-number> <new-directory>`, which treats the reviewing agent as something the PR may manipulate:
 
-The review does not post to GitHub or merge.
+1. A script collects the material from the public GitHub API (`nix run .#review-material` runs this step alone): the PR diff, the upstream diff and provenance of each changed input, the definition diff and release notes of each package in `nix/home/packages.nix` whose version changed, and the positions of characters that a reader cannot see.
+2. An agent reads it in a disposable `sbx` sandbox. The material and the base revision of this repository are mounted read-only, the only reachable host is `api.anthropic.com`, and the agent can only read and search files.
+3. A script writes `result.json`. The verdict is the more severe of the script's and the agent's, so the agent can raise it but not lower it.
+
+`report.md` is the agent's text. It is meant for a person: do not give it, or the material, to an agent that has credentials or can run commands. A manipulated agent can still miss a problem that the script does not check, so "低リスク" does not prove that a PR is safe.
+
+The review needs `sbx` with a Claude login, and refuses to start while sandboxes can use the host SSH agent. This setting applies to every sandbox:
+
+```bash
+sbx settings set ssh.agentForwardingEnabled false
+```
+
+Set `GH_TOKEN` if the GitHub API rate limit is reached; it is not passed to the sandbox. The review does not post to GitHub or merge.
 
 ## `herdr` Upgrades
 
