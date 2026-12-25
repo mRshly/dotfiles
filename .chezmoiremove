@@ -1,3 +1,7 @@
 # chezmoi の管理から外したファイル。apply 時に対象から削除する。
 # Herdr worker 用の Codex 設定層 (chief-worker 構成の廃止で不要)。
 .codex/worker.config.toml
+# nvim-minimal の lazy.nvim 用の設定 (プラグインは Nix で配置する)。
+.config/nvim-minimal/lazy-lock.json
+.config/nvim-minimal/lua/config/lazy.lua
+.config/nvim-minimal/lua/plugins/devicons.lua

@@ -19,6 +19,12 @@ curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fi
 fisher install jethrokuan/z patrickf1/fzf.fish edc/bass
 ```
 
+## Neovim Plugins (`nvim-minimal`)
+
+`nix/home/programs/nvim-minimal.nix` lists the plugins and links them into Neovim's native package directory, so there is no plugin manager. Their settings stay in `private_dot_config/nvim-minimal/lua/plugins/`. After adding or removing a plugin, run `darwin-rebuild switch` before `chezmoi apply`. Take a plugin from `pkgs.vimPlugins` unless that version is too old; in that case add it as a flake input, as with `nvim-web-devicons`.
+
+The regular `nvim` config still uses LazyVim and `lazy-lock.json`.
+
 ## Per-project Environments
 
 Global tools live in `nix/home/packages.nix` (no `mise` or other global version managers). Pin project toolchains with either:

@@ -58,11 +58,29 @@
         "type": "github"
       }
     },
+    "nvim-web-devicons": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796689775,
+        "narHash": "sha256-CqxISTy1gsc90HgHpPxqBJBCwPTNnDjd6B9OZ9p2JLk=",
+        "owner": "nvim-tree",
+        "repo": "nvim-web-devicons",
+        "rev": "ff24e6b2dca4468aceb55418aa6938273dadb8eb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nvim-tree",
+        "ref": "master",
+        "repo": "nvim-web-devicons",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
         "nix-darwin": "nix-darwin",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "nvim-web-devicons": "nvim-web-devicons"
       }
     }
   },

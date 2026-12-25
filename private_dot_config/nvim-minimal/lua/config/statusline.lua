@@ -141,7 +141,7 @@ local function path(winid, buf)
   end
 end
 
--- Icons come from nvim-web-devicons (lua/plugins/devicons.lua); it replaced a
+-- Icons come from nvim-web-devicons (nix/home/programs/nvim-minimal.nix); it replaced a
 -- hand-written table of 20 filetypes. Its highlight groups (DevIconLua, ...) only
 -- set a foreground, which would drop the statusline background, so each one is
 -- combined with StatusLine's background into a cached StlIcon* group.
