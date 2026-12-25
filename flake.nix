@@ -7,6 +7,13 @@
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager/master";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+
+    # nvim-minimal のプラグイン
+    noice-nvim = { url = "github:folke/noice.nvim/main"; flake = false; };
+    nui-nvim = { url = "github:MunifTanjim/nui.nvim/main"; flake = false; };
+    nvim-web-devicons = { url = "github:nvim-tree/nvim-web-devicons/master"; flake = false; };
+    solarized-osaka-nvim = { url = "github:craftzdog/solarized-osaka.nvim/main"; flake = false; };
+    which-key-nvim = { url = "github:folke/which-key.nvim/main"; flake = false; };
   };
 
   outputs = inputs@{ self, nixpkgs, nix-darwin, home-manager, ... }:
@@ -26,7 +33,7 @@
               # 未設定だと 1 ファイルの衝突で以降の home files が全て
               # 配置されないまま黙って終わる。
               home-manager.backupFileExtension = "hm-bak";
-              home-manager.extraSpecialArgs = { inherit username; };
+              home-manager.extraSpecialArgs = { inherit inputs username; };
               home-manager.users.${username} = import ./nix/home;
             }
           ];

@@ -17,7 +17,6 @@ map("x", ">", ">gv")
 map({ "n", "i", "x" }, "<C-s>", "<cmd>write<cr><Esc>", { desc = "Save file" })
 
 -- Leader mappings carried over from LazyVim (plugin-free ones only)
-map("n", "<leader>l", "<cmd>Lazy<cr>", { desc = "Lazy" })
 map("n", "<leader>qq", "<cmd>qa<cr>", { desc = "Quit all" })
 map("n", "<leader>fn", "<cmd>enew<cr>", { desc = "New file" })
 

@@ -19,6 +19,12 @@ curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fi
 fisher install jethrokuan/z patrickf1/fzf.fish edc/bass
 ```
 
+## Neovim Plugins (`nvim-minimal`)
+
+`nix/home/programs/nvim-minimal.nix` builds the plugins from flake inputs and links them into Neovim's native package directory, so there is no plugin manager. Each plugin is its own input so that Dependabot detects its updates and the PR shows its revision. Their settings stay in `private_dot_config/nvim-minimal/lua/plugins/`. To add one, declare it in `flake.nix` as `<name>-nvim` with its branch and `flake = false`, then list it in that file. The name puts it in Dependabot's `nvim-plugins` group. After adding or removing a plugin, run `darwin-rebuild switch` before `chezmoi apply`. Plugins that need compiling can come from `pkgs.vimPlugins` instead; those only move with `nixpkgs`.
+
+The regular `nvim` config still uses LazyVim and `lazy-lock.json`.
+
 ## Per-project Environments
 
 Global tools live in `nix/home/packages.nix` (no `mise` or other global version managers). Pin project toolchains with either:

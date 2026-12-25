@@ -11,3 +11,5 @@ updates:
     groups:
       nix-core:
         patterns: [nixpkgs, nix-darwin, home-manager]
+      nvim-plugins:
+        patterns: ["*-nvim", nvim-web-devicons]
