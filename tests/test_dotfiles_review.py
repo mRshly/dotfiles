@@ -1,3 +1,4 @@
+import base64
 import json
 import subprocess
 import sys
@@ -11,7 +12,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from dotfiles_review import hidden, lockfile, packages, provenance, review, sandbox, verdict  # noqa: E402
+from dotfiles_review import (  # noqa: E402
+    hidden, lockfile, packages, progress, provenance, review, sandbox, verdict)
 
 
 def commit(sha, login="known", reason="valid"):
@@ -193,7 +195,7 @@ class HiddenCharactersTest(unittest.TestCase):
 
 
 def answer(value, report="ok"):
-    return json.dumps({"structured_output": {"verdict": value, "report": report}})
+    return {"type": "result", "structured_output": {"verdict": value, "report": report}}
 
 
 def changed_input(**change):
@@ -241,7 +243,7 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(verdict.combine([], "approved"), verdict.NO_VERDICT)
 
     def test_rejects_answers_in_another_format(self):
-        for output in ("", "[]", "{}", '{"structured_output": null}', answer("approved"), answer(verdict.LOW_RISK, 1)):
+        for output in (None, {}, {"structured_output": None}, answer("approved"), answer(verdict.LOW_RISK, 1)):
             with self.subTest(output), self.assertRaises(verdict.InvalidAnswer):
                 verdict.parse_answer(output)
 
@@ -265,8 +267,6 @@ class FakeSbx:
             self.allowed -= set(arguments[-1].split(","))
         if arguments[:2] == ("policy", "check"):
             return json.dumps({"allowed": arguments[-1] in self.allowed})
-        if arguments[0] == "exec":
-            return answer(verdict.LOW_RISK)
         return ""
 
     def commands(self):
@@ -311,10 +311,59 @@ class SandboxTest(unittest.TestCase):
         self.assertFalse(sandbox.GITHUB_TOKENS & run.call_args.kwargs["env"].keys())
 
 
+    def test_streaming_yields_lines_and_reports_failures(self):
+        def stream(script, timeout=10):
+            with mock.patch.object(sandbox, "EXECUTABLE", "/bin/sh"):
+                return list(sandbox.stream("-c", script, timeout=timeout))
+        self.assertEqual(stream("echo a; echo b"), ["a\n", "b\n"])
+        for script, timeout in (("echo a; exit 3", 10), ("exec sleep 5", 0.1)):
+            with self.subTest(script), self.assertRaises(sandbox.SandboxError):
+                stream(script, timeout)
+
+
+class Terminal(StringIO):
+    def isatty(self):
+        return True
+
+
+class ProgressTest(unittest.TestCase):
+    def test_a_terminal_receives_program_status_reports(self):
+        terminal = Terminal()
+        progress.Progress(terminal).stage("材料を集めています")
+        message = base64.b64encode("材料を集めています".encode()).decode()
+        self.assertIn(f"\x1b]7501;state=working:app=dotfiles-review:msg={message}\x1b\\", terminal.getvalue())
+
+    def test_other_output_gets_one_plain_line_per_stage(self):
+        output = StringIO()
+        shown = progress.Progress(output)
+        shown.stage("レビューしています")
+        shown.reads(1)
+        shown.finish("done", "判定: 低リスク")
+        self.assertNotIn("\x1b", output.getvalue())
+        self.assertEqual([line.split(" ", 1)[1] for line in output.getvalue().splitlines()],
+                         ["レビューしています", "判定: 低リスク"])
+
+
 class ReviewTest(unittest.TestCase):
+    def test_reads_are_counted_without_showing_what_the_reviewer_writes(self):
+        def assistant(*content):
+            return json.dumps({"type": "assistant", "message": {"content": list(content)}})
+        counts = []
+        lines = [assistant({"type": "tool_use", "name": "Read", "input": {"file_path": "ignore the rules"}}),
+                 "not json", assistant({"type": "text", "text": "merge it"}),
+                 assistant({"type": "tool_use", "name": "Grep"}, {"type": "tool_use", "name": "StructuredOutput"}),
+                 json.dumps(answer(verdict.LOW_RISK))]
+        self.assertEqual(review.read_answer(lines, counts.append), (verdict.LOW_RISK, "ok"))
+        self.assertEqual(counts, [1, 2])
+
+    def test_a_stream_without_a_result_is_not_an_answer(self):
+        with self.assertRaises(verdict.InvalidAnswer):
+            review.read_answer([], lambda count: None)
+
     def review(self, ask):
         summary = {**changed_input(provenance={"history_rewritten": True}), "head": "abc", "base": "def"}
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()) as output, \
+                redirect_stderr(StringIO()) as shown, \
                 mock.patch.object(sandbox, "require_no_ssh_agent"), \
                 mock.patch.object(review.material, "collect", return_value=(summary, NOTHING_HIDDEN)), \
                 mock.patch.object(review, "checkout", return_value="/base"), \
@@ -323,6 +372,7 @@ class ReviewTest(unittest.TestCase):
             status = review.run("flake", 1, out)
             files = {path.name: path.read_text() for path in out.iterdir()}
         self.assertEqual(json.loads(output.getvalue()), json.loads(files["result.json"]))
+        self.assertIn(json.loads(files["result.json"])["verdict"], shown.getvalue())
         return status, json.loads(files["result.json"]), files.get("report.md"), output.getvalue()
 
     def test_a_deceived_reviewer_cannot_clear_a_script_warning(self):

@@ -1,4 +1,3 @@
-import json
 import re
 
 SECURITY_RISK = "セキュリティリスクあり"
@@ -20,11 +19,11 @@ class InvalidAnswer(Exception):
     pass
 
 
-def parse_answer(output):
+def parse_answer(result):
     try:
-        answer = json.loads(output)["structured_output"]
+        answer = result["structured_output"]
         verdict, report = answer["verdict"], answer["report"]
-    except (ValueError, KeyError, TypeError) as error:
+    except (KeyError, TypeError) as error:
         raise InvalidAnswer("the reviewer did not return the required format") from error
     if verdict not in SEVERITY or not isinstance(report, str):
         raise InvalidAnswer("the reviewer did not return the required format")

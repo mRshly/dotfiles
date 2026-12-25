@@ -38,6 +38,8 @@ It runs `nix run .#review -- <pr-number> <new-directory>`, which treats the revi
 2. An agent reads it in a disposable `sbx` sandbox. The material and the base revision of this repository are mounted read-only, the only reachable host is `api.anthropic.com`, and the agent can only read and search files.
 3. A script writes `result.json`. The verdict is the more severe of the script's and the agent's, so the agent can raise it but not lower it.
 
+Each stage is printed to standard error. In a terminal, the review also reports its status with the [Program Status Protocol](https://www.superlogical.com/rex/docs/build/program-status.md) (OSC 7501), so Rex shows it in the sidebar's Activity list even when it runs in another session. These messages are fixed text and a count of file reads, never the agent's words.
+
 `report.md` is the agent's text. It is meant for a person: do not give it, or the material, to an agent that has credentials or can run commands. A manipulated agent can still miss a problem that the script does not check, so "低リスク" does not prove that a PR is safe.
 
 The review needs `sbx` with a Claude login, and refuses to start while sandboxes can use the host SSH agent. This setting applies to every sandbox:

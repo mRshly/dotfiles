@@ -3,9 +3,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
+EXECUTABLE = "sbx"
 MODEL_HOST = "api.anthropic.com:443"
 UNRELATED_HOST = "example.com:443"
 DENIED = 1
@@ -17,18 +19,52 @@ class SandboxError(Exception):
     pass
 
 
+def _environment():
+    return {name: value for name, value in os.environ.items() if name not in GITHUB_TOKENS}
+
+
+def _timed_out(command, timeout):
+    return SandboxError(f"sbx {command} did not finish within {timeout} seconds")
+
+
+def _failed(command, status):
+    return SandboxError(f"sbx {command} failed with exit status {status}")
+
+
 def sbx(*arguments, timeout=60, statuses=(0,)):
-    environment = {name: value for name, value in os.environ.items() if name not in GITHUB_TOKENS}
     try:
-        result = subprocess.run(["sbx", *arguments], env=environment, stdin=subprocess.DEVNULL,
+        result = subprocess.run([EXECUTABLE, *arguments], env=_environment(), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout)
     except FileNotFoundError as error:
         raise SandboxError("sbx is not installed") from error
     except subprocess.TimeoutExpired as error:
-        raise SandboxError(f"sbx {arguments[0]} did not finish within {timeout} seconds") from error
+        raise _timed_out(arguments[0], timeout) from error
     if result.returncode not in statuses:
-        raise SandboxError(f"sbx {arguments[0]} failed with exit status {result.returncode}")
+        raise _failed(arguments[0], result.returncode)
     return result.stdout.decode(errors="replace")
+
+
+def stream(*arguments, timeout):
+    expired = threading.Event()
+    with subprocess.Popen([EXECUTABLE, *arguments], env=_environment(), stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          encoding="utf-8", errors="replace") as process:
+        def expire():
+            expired.set()
+            process.kill()
+
+        timer = threading.Timer(timeout, expire)
+        timer.start()
+        try:
+            yield from process.stdout
+            status = process.wait()
+        finally:
+            timer.cancel()
+            process.kill()
+    if expired.is_set():
+        raise _timed_out(arguments[0], timeout)
+    if status != 0:
+        raise _failed(arguments[0], status)
 
 
 def require_no_ssh_agent(run=sbx):
