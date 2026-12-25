@@ -95,11 +95,11 @@
     "nvim-web-devicons": {
       "flake": false,
       "locked": {
-        "lastModified": 1796689775,
-        "narHash": "sha256-CqxISTy1gsc90HgHpPxqBJBCwPTNnDjd6B9OZ9p2JLk=",
+        "lastModified": 1797385109,
+        "narHash": "sha256-bitxLyxFFiofhoe5RBvoXilGjI1vIZrP7UhEtSny1HY=",
         "owner": "nvim-tree",
         "repo": "nvim-web-devicons",
-        "rev": "ff24e6b2dca4468aceb55418aa6938273dadb8eb",
+        "rev": "a4ae0b8c865d28e45eb364168ec0548cc54ab82b",
         "type": "github"
       },
       "original": {
