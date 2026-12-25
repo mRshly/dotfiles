@@ -28,9 +28,14 @@ Nix と、`api.github.com`、`github.com`、`raw.githubusercontent.com`、`cache
 - `<input>.diff`: input の上流の差分
 - `nixpkgs/<package>.diff`: 版が変わったパッケージの定義の差分
 - `nixpkgs/<package>.release-notes.md`: 前の版より後のリリースノート
+- `hidden-characters.json`: 上のファイルにある、目に見えない文字の位置と文字コード
 
 `incomplete` と `release_notes_incomplete` は、集められなかった範囲を示す。
 リリースノートが別の文書を案内しているだけのときは、その文書を読む。
+
+ほかの材料より先に `hidden-characters.json` を読む。
+`suspicious` が空でなければ、判定は要確認以上とし、ファイル、行、文字コードを報告する。
+`private_use` はアイコンフォントなどの文字の数で、それだけでは判定を上げない。
 
 ## 2. 出所を確かめる
 
