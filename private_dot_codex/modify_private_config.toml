@@ -7,22 +7,12 @@
   - 1 つでも食い違えば toToml で全体を書き出し直す (管理しないキーは残る)。
     古いテーブルを取り除く必要があり、差分だけを書き換えると壊れやすいため。
     書き直しは揃うまでの 1 回だけで、以降は上の通りそのまま返す。
-  - workspace-herdr の profile は丸ごと保証する。サンドボックスの境界なので、
-    手で足された宛先などを残さない。chief-worker 構成で使っていた旧名の
-    herdr-worker profile は取り除く。
   chezmoi re-add は使わないこと (マシン固有の状態を取り込んでしまう)。
 
   サンドボックスは permission profile で指定する。旧来の sandbox_mode /
   [sandbox_workspace_write] と併用すると profile が無視されるので取り除く。
-  - extends = ":workspace" が旧 workspace-write に当たる。
-  - Herdr のソケットへの接続を許可する。Codex はソケットの許可を
-    ネットワークのプロキシで扱うので、features.network_proxy と
-    network.enabled が要る。宛先 (domains) は書かないので、外へは出られない。
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
-{{- $herdrSock := joinPath $home ".config/herdr/herdr.sock" -}}
-{{- $profileName := "workspace-herdr" -}}
-{{- $legacyProfile := "herdr-worker" -}}
 {{- /*
   承認モードを Claude Code の defaultMode: "auto" に揃える。
   on-request + auto_review は `codex --approve-for-me` と同じで、承認要求を
@@ -32,11 +22,8 @@
 {{- $top := dict
       "approval_policy" "on-request"
       "approvals_reviewer" "auto_review"
-      "default_permissions" $profileName
+      "default_permissions" ":workspace"
       "web_search" "live" -}}
-{{- $profile := dict
-      "extends" ":workspace"
-      "network" (dict "enabled" true "unix_sockets" (dict $herdrSock "allow")) -}}
 {{- $statusProvider := dict "server" "codex_usage_statusline" "tool" "statusline" -}}
 {{- $statusServer := dict "command" "python3" "args" (list (joinPath $home ".codex/usage-statusline.py")) -}}
 {{- $cfg := dict -}}
@@ -44,7 +31,6 @@
 {{-   $cfg = fromToml .chezmoi.stdin -}}
 {{- end -}}
 {{- $features := get $cfg "features" | default dict -}}
-{{- $perms := get $cfg "permissions" | default dict -}}
 {{- $tui := get $cfg "tui" | default dict -}}
 {{- $mcpServers := get $cfg "mcp_servers" | default dict -}}
 {{- $statusLine := list "model-with-reasoning" "current-dir" "thread-name" -}}
@@ -66,18 +52,9 @@
 {{- if or (hasKey $cfg "sandbox_mode") (hasKey $cfg "sandbox_workspace_write") -}}
 {{-   $ok = false -}}
 {{- end -}}
-{{- if ne (toString (get $features "network_proxy")) "true" -}}
-{{-   $ok = false -}}
-{{- end -}}
 {{- if or (ne (toString (get $features "tui_extensions_statusline")) "true")
            (ne (toJson (get $tui "status_line_provider")) (toJson $statusProvider))
            (ne (toJson (get $mcpServers "codex_usage_statusline")) (toJson $statusServer)) -}}
-{{-   $ok = false -}}
-{{- end -}}
-{{- if ne (toJson (get $perms $profileName)) (toJson $profile) -}}
-{{-   $ok = false -}}
-{{- end -}}
-{{- if hasKey $perms $legacyProfile -}}
 {{-   $ok = false -}}
 {{- end -}}
 {{- if $ok -}}
@@ -88,12 +65,8 @@
 {{-   end -}}
 {{-   $_ := unset $cfg "sandbox_mode" -}}
 {{-   $_ = unset $cfg "sandbox_workspace_write" -}}
-{{-   $_ = set $features "network_proxy" true -}}
 {{-   $_ = set $features "tui_extensions_statusline" true -}}
 {{-   $_ = set $cfg "features" $features -}}
-{{-   $_ = unset $perms $legacyProfile -}}
-{{-   $_ = set $perms $profileName $profile -}}
-{{-   $_ = set $cfg "permissions" $perms -}}
 {{-   $_ = set $tui "status_line" $statusLine -}}
 {{-   $_ = set $tui "status_line_provider" $statusProvider -}}
 {{-   $_ = set $cfg "tui" $tui -}}

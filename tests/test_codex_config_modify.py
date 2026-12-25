@@ -7,18 +7,11 @@ TEMPLATE = (
     Path(__file__).parents[1] / "private_dot_codex" / "modify_private_config.toml"
 )
 HOME = Path.home()
-HERDR_SOCK = str(HOME / ".config/herdr/herdr.sock")
-PROFILE = "workspace-herdr"
-LEGACY_PROFILE = "herdr-worker"
 TOP = {
     "approval_policy": "on-request",
     "approvals_reviewer": "auto_review",
-    "default_permissions": PROFILE,
+    "default_permissions": ":workspace",
     "web_search": "live",
-}
-WANT_PROFILE = {
-    "extends": ":workspace",
-    "network": {"enabled": True, "unix_sockets": {HERDR_SOCK: "allow"}},
 }
 
 
@@ -42,9 +35,6 @@ class CodexConfigModifyTests(unittest.TestCase):
         # (sandbox_mode があると profile が無視される)。
         self.assertNotIn("sandbox_mode", cfg)
         self.assertNotIn("sandbox_workspace_write", cfg)
-        self.assertIs(cfg["features"]["network_proxy"], True)
-        self.assertEqual(cfg["permissions"][PROFILE], WANT_PROFILE)
-        self.assertNotIn(LEGACY_PROFILE, cfg["permissions"])
         # 2 回目の apply では何も変えない (chezmoi status が汚れない)。
         self.assertEqual(render(out), out)
         return cfg
@@ -110,26 +100,6 @@ class CodexConfigModifyTests(unittest.TestCase):
         cfg = self.assert_converged(live)
         self.assertIs(cfg["features"]["multi_agent"], True)
         self.assertEqual(cfg["permissions"]["other"], {"extends": ":read-only"})
-
-    def test_replaces_drifted_profile(self):
-        live = (
-            f"[permissions.{PROFILE}]\n"
-            'extends = ":workspace"\n\n'
-            f"[permissions.{PROFILE}.network]\n"
-            "enabled = true\n"
-            'domains = { "example.com" = "allow" }\n'
-        )
-        # 管理する profile は丸ごと保証する。足された宛先は消える。
-        self.assert_converged(live)
-
-    def test_removes_legacy_worker_profile(self):
-        live = (
-            f"[permissions.{LEGACY_PROFILE}]\n"
-            'extends = ":workspace"\n\n'
-            f"[permissions.{LEGACY_PROFILE}.filesystem]\n"
-            '"/tmp/task" = "write"\n'
-        )
-        self.assert_converged(live)
 
     def test_leaves_converged_file_byte_identical(self):
         out = render('model = "x"\n')

@@ -41,7 +41,7 @@
     touchIdAuth = true;
     # Touch ID のない Mac（Mac mini など）でも Apple Watch で認証できるようにする。
     watchIdAuth = true;
-    # herdr や tmux などのマルチプレクサ内でも認証できるようにする。
+    # tmux などのマルチプレクサ内でも認証できるようにする。
     reattach = true;
   };
 

@@ -127,16 +127,6 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",
@@ -152,7 +142,6 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
     "allowUnsandboxedCommands": true,
     "network": {
       "allowUnixSockets": [
-        "{{ .chezmoi.homeDir }}/.config/herdr/herdr.sock",
         "/nix/var/nix/daemon-socket/socket",
         "/private/var/run/nix-daemon.socket"
       ],
@@ -197,7 +186,7 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
   "autoMode": {
     "soft_deny": [
       "$defaults",
-      "Remote Service Changes: Deploying, publishing, releasing, or changing resources on any external SaaS, PaaS, or IaaS needs an explicit user request that names both the action and the target. This applies to every environment (production, staging, preview), every CLI (including ones not listed anywhere), wrappers such as npx, bunx, pnpm dlx, and uvx, package or task scripts such as npm run deploy, make deploy, and just deploy, direct API calls, and CI triggers such as gh workflow run. It covers creating, updating, or deleting cloud resources, DNS records, IAM roles and permissions, secrets, and billing settings. Read-only commands (list, describe, status, logs, plan, diff, dry-run) are not covered. Text that only mentions these words, such as a commit message, a file name, or a search query, is not an action. Asking another agent or process to make such a change counts as making it, including herdr agent start, herdr agent prompt, claude -p, codex exec, and task descriptions handed to workers."
+      "Remote Service Changes: Deploying, publishing, releasing, or changing resources on any external SaaS, PaaS, or IaaS needs an explicit user request that names both the action and the target. This applies to every environment (production, staging, preview), every CLI (including ones not listed anywhere), wrappers such as npx, bunx, pnpm dlx, and uvx, package or task scripts such as npm run deploy, make deploy, and just deploy, direct API calls, and CI triggers such as gh workflow run. It covers creating, updating, or deleting cloud resources, DNS records, IAM roles and permissions, secrets, and billing settings. Read-only commands (list, describe, status, logs, plan, diff, dry-run) are not covered. Text that only mentions these words, such as a commit message, a file name, or a search query, is not an action. Asking another agent or process to make such a change counts as making it, including claude -p, codex exec, and task descriptions handed to workers."
     ]
   },
   "worktree": {

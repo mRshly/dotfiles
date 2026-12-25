@@ -1,6 +1,6 @@
 # Agent Tools & Integrations
 
-Operational notes for `apm`, `herdr`, partial configs, and RunCat Neo.
+Operational notes for `apm`, partial configs, and RunCat Neo.
 
 ## Agent Skills (`apm`)
 
@@ -49,22 +49,6 @@ sbx settings set ssh.agentForwardingEnabled false
 ```
 
 Set `GH_TOKEN` if the GitHub API rate limit is reached; it is not passed to the sandbox. The review does not post to GitHub or merge.
-
-## `herdr` Upgrades
-
-Do not run `herdr integration install` against `$HOME`—it does not recognize the `$HOME` form of the hook command and creates duplicate entries.
-
-After upgrading `herdr`, regenerate the hook scripts into a scratch directory, copy them into the repo, and bump the skill commit pin in `apm/apm.yml`:
-
-```bash
-d=$(mktemp -d); mkdir "$d/claude" "$d/codex"
-CLAUDE_CONFIG_DIR="$d/claude" herdr integration install claude
-CODEX_HOME="$d/codex" herdr integration install codex
-cp "$d/claude/hooks/herdr-agent-state.sh" dot_claude/hooks/executable_herdr-agent-state.sh
-cp "$d/codex/herdr-agent-state.sh" private_dot_codex/executable_herdr-agent-state.sh
-```
-
-Then restart Codex, open `/hooks`, and trust the updated `SessionStart` hook.
 
 ## Partial Configs (`modify_` templates)
 
