@@ -13,7 +13,6 @@
   [sandbox_workspace_write] と併用すると profile が無視されるので取り除く。
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
-{{- $retiredProfiles := list "workspace-herdr" "herdr-worker" -}}
 {{- /*
   承認モードを Claude Code の defaultMode: "auto" に揃える。
   on-request + auto_review は `codex --approve-for-me` と同じで、承認要求を
@@ -32,7 +31,6 @@
 {{-   $cfg = fromToml .chezmoi.stdin -}}
 {{- end -}}
 {{- $features := get $cfg "features" | default dict -}}
-{{- $perms := get $cfg "permissions" | default dict -}}
 {{- $tui := get $cfg "tui" | default dict -}}
 {{- $mcpServers := get $cfg "mcp_servers" | default dict -}}
 {{- $statusLine := list "model-with-reasoning" "current-dir" "thread-name" -}}
@@ -59,11 +57,6 @@
            (ne (toJson (get $mcpServers "codex_usage_statusline")) (toJson $statusServer)) -}}
 {{-   $ok = false -}}
 {{- end -}}
-{{- range $retiredProfiles -}}
-{{-   if hasKey $perms . -}}
-{{-     $ok = false -}}
-{{-   end -}}
-{{- end -}}
 {{- if $ok -}}
 {{ .chezmoi.stdin }}
 {{- else -}}
@@ -74,14 +67,6 @@
 {{-   $_ = unset $cfg "sandbox_workspace_write" -}}
 {{-   $_ = set $features "tui_extensions_statusline" true -}}
 {{-   $_ = set $cfg "features" $features -}}
-{{-   range $retiredProfiles -}}
-{{-     $_ := unset $perms . -}}
-{{-   end -}}
-{{-   if $perms -}}
-{{-     $_ = set $cfg "permissions" $perms -}}
-{{-   else -}}
-{{-     $_ = unset $cfg "permissions" -}}
-{{-   end -}}
 {{-   $_ = set $tui "status_line" $statusLine -}}
 {{-   $_ = set $tui "status_line_provider" $statusProvider -}}
 {{-   $_ = set $cfg "tui" $tui -}}

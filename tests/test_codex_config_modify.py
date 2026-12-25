@@ -7,7 +7,6 @@ TEMPLATE = (
     Path(__file__).parents[1] / "private_dot_codex" / "modify_private_config.toml"
 )
 HOME = Path.home()
-RETIRED_PROFILES = ("workspace-herdr", "herdr-worker")
 TOP = {
     "approval_policy": "on-request",
     "approvals_reviewer": "auto_review",
@@ -36,8 +35,6 @@ class CodexConfigModifyTests(unittest.TestCase):
         # (sandbox_mode があると profile が無視される)。
         self.assertNotIn("sandbox_mode", cfg)
         self.assertNotIn("sandbox_workspace_write", cfg)
-        for profile in RETIRED_PROFILES:
-            self.assertNotIn(profile, cfg.get("permissions", {}))
         # 2 回目の apply では何も変えない (chezmoi status が汚れない)。
         self.assertEqual(render(out), out)
         return cfg
@@ -103,29 +100,6 @@ class CodexConfigModifyTests(unittest.TestCase):
         cfg = self.assert_converged(live)
         self.assertIs(cfg["features"]["multi_agent"], True)
         self.assertEqual(cfg["permissions"]["other"], {"extends": ":read-only"})
-
-    def test_removes_retired_profiles(self):
-        for profile in RETIRED_PROFILES:
-            with self.subTest(profile=profile):
-                live = (
-                    f'default_permissions = "{profile}"\n\n'
-                    f"[permissions.{profile}]\n"
-                    'extends = ":workspace"\n\n'
-                    f"[permissions.{profile}.network]\n"
-                    "enabled = true\n"
-                )
-                cfg = self.assert_converged(live)
-                self.assertNotIn("permissions", cfg)
-
-    def test_keeps_other_profiles_when_removing_retired_ones(self):
-        live = (
-            "[permissions.workspace-herdr]\n"
-            'extends = ":workspace"\n\n'
-            "[permissions.other]\n"
-            'extends = ":read-only"\n'
-        )
-        cfg = self.assert_converged(live)
-        self.assertEqual(cfg["permissions"], {"other": {"extends": ":read-only"}})
 
     def test_leaves_converged_file_byte_identical(self):
         out = render('model = "x"\n')
