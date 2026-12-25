@@ -6,7 +6,8 @@
 -- A recorded mapping is dropped from the list once it is typed quickly `forget_after`
 -- times in a row; a hesitant run in between starts that streak over.
 --
--- Keys are read with vim.on_key, so this works with which-key's getchar loop. which-key
+-- Keys are read with vim.on_key. Since Nvim 0.13 it skips keys consumed by getchar(), which
+-- is how which-key reads them, so there vim.fn.getcharstr is observed as well. which-key
 -- replays the finished sequence with feedkeys("t"), which on_key also sees, but the replay
 -- arrives with no gaps and so is never counted.
 local M = {}
@@ -157,6 +158,22 @@ local function on_key(_, typed)
   end
 end
 
+local function observe_getcharstr()
+  local getcharstr = vim.fn.getcharstr
+  vim.fn.getcharstr = function(...)
+    if select("#", ...) > 0 then
+      return getcharstr(...) -- may only peek at the key or read it without waiting
+    end
+    local ok, char = pcall(getcharstr)
+    if not ok then
+      seq = nil -- interrupted with <C-c>
+      error(char, 0)
+    end
+    on_key(nil, char)
+    return char
+  end
+end
+
 function M.show()
   local items = {}
   for keys, e in pairs(load()) do
@@ -218,6 +235,9 @@ end
 function M.setup(o)
   opts = vim.tbl_extend("force", opts, o or {})
   vim.on_key(on_key, vim.api.nvim_create_namespace("leader_cheatsheet"))
+  if vim.fn.has("nvim-0.13") == 1 then
+    observe_getcharstr()
+  end
   vim.api.nvim_create_user_command("LeaderCheatsheet", M.show, {
     desc = "List <leader> keymaps typed with a hesitation, most frequent first",
   })
