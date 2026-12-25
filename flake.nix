@@ -67,7 +67,15 @@
             arguments = "check";
             description = "Check that changed inputs became branch tips seven days ago";
           };
+          review-material = app {
+            name = "review-material";
+            package = "dotfiles_review";
+            arguments = "${self}";
+            description = "Collect the material for reviewing a pull request";
+          };
         });
+
+      lib.reviewPackages = import ./nix/review/packages.nix;
 
       darwinConfigurations = {
         ShadowComet = mkDarwinConfiguration {

@@ -24,6 +24,18 @@ Caveats:
 - Always pass `-g`. Without it, `apm` treats the current directory as a project and writes repo-local files.
 - Do not place unmanaged skills with the same name directly in `~/.claude/skills` or `~/.agents/skills`; `apm` refuses to overwrite them.
 
+## Reviewing Pull Requests
+
+`.claude/skills/dotfiles-review` is a project skill, so Claude Code finds it in any checkout of this repository. Run it from the default branch, not from the branch under review:
+
+```text
+/dotfiles-review <pr-number>
+```
+
+It collects its material with `nix run .#review-material -- <pr-number> <new-directory>`, which reads the public GitHub API: the PR diff, the upstream diff and provenance (rewritten history, commits outside the tracked branch, unverified signatures, first-time authors) of each changed input, and the definition diff and release notes of each package in `nix/home/packages.nix` whose version changed. Set `GH_TOKEN` if the API rate limit is reached.
+
+The review does not post to GitHub or merge.
+
 ## `herdr` Upgrades
 
 Do not run `herdr integration install` against `$HOME`—it does not recognize the `$HOME` form of the hook command and creates duplicate entries.
