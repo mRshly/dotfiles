@@ -127,16 +127,6 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$HOME/.claude/hooks/herdr-agent-state.sh\" session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "hooks": [
           {
             "type": "command",
@@ -152,7 +142,6 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
     "allowUnsandboxedCommands": true,
     "network": {
       "allowUnixSockets": [
-        "{{ .chezmoi.homeDir }}/.config/herdr/herdr.sock",
         "/nix/var/nix/daemon-socket/socket",
         "/private/var/run/nix-daemon.socket"
       ],

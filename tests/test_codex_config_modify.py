@@ -7,18 +7,12 @@ TEMPLATE = (
     Path(__file__).parents[1] / "private_dot_codex" / "modify_private_config.toml"
 )
 HOME = Path.home()
-HERDR_SOCK = str(HOME / ".config/herdr/herdr.sock")
-PROFILE = "workspace-herdr"
-LEGACY_PROFILE = "herdr-worker"
+RETIRED_PROFILES = ("workspace-herdr", "herdr-worker")
 TOP = {
     "approval_policy": "on-request",
     "approvals_reviewer": "auto_review",
-    "default_permissions": PROFILE,
+    "default_permissions": ":workspace",
     "web_search": "live",
-}
-WANT_PROFILE = {
-    "extends": ":workspace",
-    "network": {"enabled": True, "unix_sockets": {HERDR_SOCK: "allow"}},
 }
 
 
@@ -42,9 +36,8 @@ class CodexConfigModifyTests(unittest.TestCase):
         # (sandbox_mode があると profile が無視される)。
         self.assertNotIn("sandbox_mode", cfg)
         self.assertNotIn("sandbox_workspace_write", cfg)
-        self.assertIs(cfg["features"]["network_proxy"], True)
-        self.assertEqual(cfg["permissions"][PROFILE], WANT_PROFILE)
-        self.assertNotIn(LEGACY_PROFILE, cfg["permissions"])
+        for profile in RETIRED_PROFILES:
+            self.assertNotIn(profile, cfg.get("permissions", {}))
         # 2 回目の apply では何も変えない (chezmoi status が汚れない)。
         self.assertEqual(render(out), out)
         return cfg
@@ -111,25 +104,28 @@ class CodexConfigModifyTests(unittest.TestCase):
         self.assertIs(cfg["features"]["multi_agent"], True)
         self.assertEqual(cfg["permissions"]["other"], {"extends": ":read-only"})
 
-    def test_replaces_drifted_profile(self):
-        live = (
-            f"[permissions.{PROFILE}]\n"
-            'extends = ":workspace"\n\n'
-            f"[permissions.{PROFILE}.network]\n"
-            "enabled = true\n"
-            'domains = { "example.com" = "allow" }\n'
-        )
-        # 管理する profile は丸ごと保証する。足された宛先は消える。
-        self.assert_converged(live)
+    def test_removes_retired_profiles(self):
+        for profile in RETIRED_PROFILES:
+            with self.subTest(profile=profile):
+                live = (
+                    f'default_permissions = "{profile}"\n\n'
+                    f"[permissions.{profile}]\n"
+                    'extends = ":workspace"\n\n'
+                    f"[permissions.{profile}.network]\n"
+                    "enabled = true\n"
+                )
+                cfg = self.assert_converged(live)
+                self.assertNotIn("permissions", cfg)
 
-    def test_removes_legacy_worker_profile(self):
+    def test_keeps_other_profiles_when_removing_retired_ones(self):
         live = (
-            f"[permissions.{LEGACY_PROFILE}]\n"
+            "[permissions.workspace-herdr]\n"
             'extends = ":workspace"\n\n'
-            f"[permissions.{LEGACY_PROFILE}.filesystem]\n"
-            '"/tmp/task" = "write"\n'
+            "[permissions.other]\n"
+            'extends = ":read-only"\n'
         )
-        self.assert_converged(live)
+        cfg = self.assert_converged(live)
+        self.assertEqual(cfg["permissions"], {"other": {"extends": ":read-only"}})
 
     def test_leaves_converged_file_byte_identical(self):
         out = render('model = "x"\n')
