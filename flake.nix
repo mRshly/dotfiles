@@ -36,16 +36,16 @@
       apps = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-linux" ] (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          scripts = nixpkgs.lib.fileset.toSource {
-            root = ./scripts;
-            fileset = ./scripts/flake_cooldown;
-          };
-          app = name: command: description:
+          app = { name, package, arguments, description }:
             let
+              scripts = nixpkgs.lib.fileset.toSource {
+                root = ./scripts;
+                fileset = ./scripts + "/${package}";
+              };
               runner = pkgs.writeShellApplication {
                 inherit name;
                 runtimeInputs = [ pkgs.git pkgs.python3 ];
-                text = ''PYTHONPATH=${scripts} exec python3 -m flake_cooldown ${command} "$@"'';
+                text = ''PYTHONPATH=${scripts} exec python3 -m ${package} ${arguments} "$@"'';
               };
             in
             {
@@ -55,8 +55,18 @@
             };
         in
         {
-          update = app "update" "update" "Lock each input to its branch tip from seven days ago";
-          check-update = app "check-update" "check" "Check that changed inputs became branch tips seven days ago";
+          update = app {
+            name = "update";
+            package = "flake_cooldown";
+            arguments = "update";
+            description = "Lock each input to its branch tip from seven days ago";
+          };
+          check-update = app {
+            name = "check-update";
+            package = "flake_cooldown";
+            arguments = "check";
+            description = "Check that changed inputs became branch tips seven days ago";
+          };
         });
 
       darwinConfigurations = {
