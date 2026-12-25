@@ -7,12 +7,10 @@
   - 1 つでも食い違えば toToml で全体を書き出し直す (管理しないキーは残る)。
     古いテーブルを取り除く必要があり、差分だけを書き換えると壊れやすいため。
     書き直しは揃うまでの 1 回だけで、以降は上の通りそのまま返す。
-  - 以前ここで配っていた profile (workspace-herdr、herdr-worker) は取り除く。
   chezmoi re-add は使わないこと (マシン固有の状態を取り込んでしまう)。
 
   サンドボックスは permission profile で指定する。旧来の sandbox_mode /
   [sandbox_workspace_write] と併用すると profile が無視されるので取り除く。
-  組み込みの :workspace が旧 workspace-write に当たり、外部通信は許可しない。
 */ -}}
 {{- $home := .chezmoi.homeDir -}}
 {{- $retiredProfiles := list "workspace-herdr" "herdr-worker" -}}
