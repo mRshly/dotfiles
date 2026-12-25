@@ -3,7 +3,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import github, lockfile, packages, provenance
+from . import github, hidden, lockfile, packages, provenance
 
 REPOSITORY = "mRshly/dotfiles"
 
@@ -73,6 +73,10 @@ def input_changes(flake, locks, out):
             for name in sorted(before.keys() | after.keys()) if before.get(name) != after.get(name)]
 
 
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
+
+
 def main():
     flake, number, out = sys.argv[1], int(sys.argv[2]), Path(sys.argv[3])
     out.mkdir(parents=True)
@@ -85,7 +89,8 @@ def main():
         "number": number, "title": pull["title"], "author": pull["user"]["login"],
         "base": base, "head": head, "inputs": input_changes(flake, locks, out),
     }
-    (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    write_json(out / "summary.json", summary)
+    write_json(out / "hidden-characters.json", hidden.report(out))
 
 
 if __name__ == "__main__":

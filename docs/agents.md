@@ -32,7 +32,7 @@ Caveats:
 /dotfiles-review <pr-number>
 ```
 
-It collects its material with `nix run .#review-material -- <pr-number> <new-directory>`, which reads the public GitHub API: the PR diff, the upstream diff and provenance (rewritten history, commits outside the tracked branch, unverified signatures, first-time authors) of each changed input, and the definition diff and release notes of each package in `nix/home/packages.nix` whose version changed. Set `GH_TOKEN` if the API rate limit is reached.
+It collects its material with `nix run .#review-material -- <pr-number> <new-directory>`, which reads the public GitHub API: the PR diff, the upstream diff and provenance (rewritten history, commits outside the tracked branch, unverified signatures, first-time authors) of each changed input, and the definition diff and release notes of each package in `nix/home/packages.nix` whose version changed. It also lists characters in that material that a reader cannot see, such as zero-width, bidirectional and tag characters, in `hidden-characters.json`. This does not detect instructions written in visible text. Set `GH_TOKEN` if the API rate limit is reached.
 
 The review does not post to GitHub or merge.
 

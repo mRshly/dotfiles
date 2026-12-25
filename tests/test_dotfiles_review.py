@@ -1,12 +1,13 @@
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from dotfiles_review import lockfile, packages, provenance  # noqa: E402
+from dotfiles_review import hidden, lockfile, packages, provenance  # noqa: E402
 
 
 def commit(sha, login="known", reason="valid"):
@@ -104,6 +105,78 @@ class PackagesTest(unittest.TestCase):
 
     def test_nix_string_does_not_interpolate(self):
         self.assertEqual(packages.nix_string('"${x}"\n'), '"\\"\\${x}\\"\\n"')
+
+
+class HiddenCharactersTest(unittest.TestCase):
+    def suspicious(self, text):
+        return [finding["code_points"] for finding in hidden.inspect_text(text)["suspicious"]]
+
+    def test_plain_text_raises_nothing(self):
+        self.assertEqual(hidden.inspect_text("+ 日本語 = \"é\"\tx\r\n"), {"suspicious": [], "private_use": 0})
+
+    def test_detects_characters_that_a_reader_cannot_see(self):
+        for name, character in {
+            "zero width space": "\u200b", "right-to-left override": "\u202e", "tag letter": "\U000e0041",
+            "word joiner": "\u2060", "byte order mark": "\ufeff", "hangul filler": "\u3164",
+            "soft hyphen": "\u00ad", "grapheme joiner": "\u034f", "blank braille": "\u2800",
+            "escape": "\x1b", "line separator": "\u2028", "supplementary selector": "\U000e0100",
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.suspicious(f"a{character}b"), [{f"U+{ord(character):04X}": 1}])
+
+    def test_reports_line_numbers_without_the_characters(self):
+        findings = hidden.inspect_text("ok\na\u200bb\u200b\u2060\n")
+        self.assertEqual(findings["suspicious"], [{"line": 2, "code_points": {"U+200B": 2, "U+2060": 1}}])
+
+    def test_carriage_return_is_only_allowed_at_the_end_of_a_line(self):
+        self.assertEqual(self.suspicious("shown\rhidden\n"), [{"U+000D": 1}])
+
+    def test_emoji_sequences_raise_nothing(self):
+        for emoji in ("⚠\ufe0f", "ℹ\ufe0f", "1\ufe0f\u20e3", "👨\u200d💻", "👩🏽\u200d💻", "❤\ufe0f\u200d🔥"):
+            with self.subTest(emoji):
+                self.assertEqual(self.suspicious(f"see {emoji} here"), [])
+
+    def test_selectors_and_joiners_outside_emoji_are_suspicious(self):
+        for text, code_points in (
+            ("a\ufe0fb", {"U+FE0F": 1}), ("⚠\ufe0f\ufe0e", {"U+FE0E": 1}),
+            ("⚠\ufe01", {"U+FE01": 1}), ("a\u200db", {"U+200D": 1}), ("👨\u200d", {"U+200D": 1}),
+        ):
+            with self.subTest(ascii(text)):
+                self.assertEqual(self.suspicious(text), [code_points])
+
+    def test_persian_spelling_raises_nothing(self):
+        self.assertEqual(self.suspicious("می\u200cتوان"), [])
+
+    def test_non_joiner_outside_arabic_script_is_suspicious(self):
+        for text in ("a\u200cb", "می\u200c", "می\u200c\u200cتوان"):
+            with self.subTest(ascii(text)):
+                self.assertTrue(self.suspicious(text))
+
+    def test_colored_text_raises_nothing(self):
+        self.assertEqual(self.suspicious('echo "\x1b[1;31mwarning\x1b[0m \x1b[m"'), [])
+
+    def test_escape_sequences_that_can_hide_text_are_suspicious(self):
+        for sequence in ("[8m", "[1;8m", "[30m", "[31;41m", "[2K", "[1A", "]0;title\x07"):
+            with self.subTest(sequence):
+                self.assertTrue(self.suspicious(f"\x1b{sequence}text"))
+
+    def test_private_use_characters_are_counted(self):
+        self.assertEqual(hidden.inspect_text("\ue749 \U000f0ec0"), {"suspicious": [], "private_use": 2})
+
+    def test_report_covers_nested_files_and_bytes_that_are_not_utf8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "nixpkgs").mkdir()
+            (root / "clean.diff").write_text("ok")
+            (root / "nixpkgs" / "a.diff").write_text("x\u200b")
+            (root / "raw.diff").write_bytes(b"\xff")
+            self.assertEqual(hidden.report(root), {
+                "suspicious": [
+                    {"file": "nixpkgs/a.diff", "line": 1, "code_points": {"U+200B": 1}},
+                    {"file": "raw.diff", "line": 1, "code_points": {"U+FFFD": 1}},
+                ],
+                "private_use": {},
+            })
 
 
 if __name__ == "__main__":
