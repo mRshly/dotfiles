@@ -14,6 +14,12 @@ Commit timestamps are controlled by whoever creates the commit and can be backda
 - [`.github/workflows/flake-update.yml`](../.github/workflows/flake-update.yml): runs on Mondays at 04:23 UTC (13:23 JST) or via `workflow_dispatch`. Runs `nix run --no-update-lock-file .#update`, force-pushes changes to `automation/flake-update`, and opens or updates a PR for manual merge.
 - [`.github/workflows/flake-lock-cooldown.yml`](../.github/workflows/flake-lock-cooldown.yml): runs on PRs that touch `flake.lock` and executes `nix run --no-update-lock-file .#check-update -- <base> <head>`.
 
+## Dependabot (Trial)
+
+[`.github/dependabot.yml`](../.github/dependabot.yml) also proposes weekly `flake.lock` updates with a 7-day cooldown. It runs alongside `flake-update.yml` until its PRs have passed `flake-lock-cooldown` once or twice; after that the custom updater and check can be removed. Until then, merge one of the two PRs and close the other.
+
+Every GitHub input must name its branch in `flake.nix`. Dependabot reads branch-tip times from the Repository Activity API only when the input has a `ref`; without one it falls back to commit dates.
+
 ## How `nix run .#update` Works
 
 1. Acquires an exclusive lock on `.git/dotfiles-flake-update.lock`.
