@@ -141,10 +141,8 @@ local function path(winid, buf)
   end
 end
 
--- Icons come from nvim-web-devicons (nix/home/programs/nvim-minimal.nix); it replaced a
--- hand-written table of 20 filetypes. Its highlight groups (DevIconLua, ...) only
--- set a foreground, which would drop the statusline background, so each one is
--- combined with StatusLine's background into a cached StlIcon* group.
+-- The highlight groups of nvim-web-devicons (DevIconLua, ...) only set a foreground,
+-- which would drop the statusline background if used directly.
 local icon_hl = {}
 
 local function statusline_hl(group)

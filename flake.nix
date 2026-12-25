@@ -8,7 +8,6 @@
     home-manager.url = "github:nix-community/home-manager/master";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    # nvim-minimal のプラグイン
     noice-nvim = { url = "github:folke/noice.nvim/main"; flake = false; };
     nui-nvim = { url = "github:MunifTanjim/nui.nvim/main"; flake = false; };
     nvim-web-devicons = { url = "github:nvim-tree/nvim-web-devicons/master"; flake = false; };

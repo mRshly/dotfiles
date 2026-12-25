@@ -20,7 +20,5 @@ let
   };
 in
 {
-  # NVIM_APPNAME=nvim-minimal の Neovim が起動時に自動で読む場所。
-  # 設定は chezmoi の private_dot_config/nvim-minimal で管理する。
   xdg.dataFile."nvim-minimal/site/pack/nix".source = "${plugins}/pack/nix";
 }
