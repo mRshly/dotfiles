@@ -44,7 +44,7 @@
     hunk
     just
     lazygit
-    macism
+    (callPackage ../packages/macism.nix { })
     neovim
     # nodejs は npm / npx / corepack も提供する。pnpm と yarn-berry は
     # shebang で自前の nodejs を絶対指定するので PATH の node には依存
