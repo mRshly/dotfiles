@@ -1,19 +1,21 @@
 { inputs, pkgs, ... }:
 
 let
-  # nixpkgs の nvim-web-devicons は古く、CSS や YAML などのアイコンが欠けるか異なる。
-  nvim-web-devicons = pkgs.vimUtils.buildVimPlugin {
-    pname = "nvim-web-devicons";
-    version = inputs.nvim-web-devicons.shortRev;
-    src = inputs.nvim-web-devicons;
+  fromInput = name: pkgs.vimUtils.buildVimPlugin {
+    pname = name;
+    version = inputs.${name}.shortRev;
+    src = inputs.${name};
+    # 読み込みの検査は、依存や任意の連携先がそろわないモジュールで失敗する。
+    doCheck = false;
   };
 
   plugins = pkgs.vimUtils.packDir {
-    nix.start = [
-      nvim-web-devicons
-      pkgs.vimPlugins.noice-nvim
-      pkgs.vimPlugins.solarized-osaka-nvim
-      pkgs.vimPlugins.which-key-nvim
+    nix.start = map fromInput [
+      "noice-nvim"
+      "nui-nvim" # noice が使う
+      "nvim-web-devicons" # ロゴ風の絵柄なので mini.icons ではなくこちらを選んだ
+      "solarized-osaka-nvim"
+      "which-key-nvim"
     ];
   };
 in
