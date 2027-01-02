@@ -3,6 +3,8 @@ apm 0.38 は plugin 形式の依存を ~/.agents/plugins に置き、settings.js
 宣言を書き足す。ここに同じ宣言が無いと chezmoi apply で消え、スキルが
 読み込まれなくなる。marketplace 名は ~/.apm の絶対パスの SHA-256 先頭 8 桁。
 apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせる。
+paki@synced は apm で入れたスキルと重複する。アカウントから外すと Claude App で
+使えなくなるので、ここで無効にする。
 */ -}}
 {{- $apmMarketplace := printf "apm-u-%s" (printf "%s/.apm" .chezmoi.homeDir | sha256sum | trunc 8) -}}
 {
@@ -76,40 +78,25 @@ apm.yml で plugin 形式の依存を増減したら enabledPlugins も合わせ
   "enabledPlugins": {
     "commit-commands@claude-plugins-official": true,
     "skill-creator@claude-plugins-official": true,
-    "superpowers@superpowers-marketplace": true,
     "feature-dev@claude-plugins-official": true,
     "rust-analyzer-lsp@claude-plugins-official": true,
     "github@claude-plugins-official": true,
     "code-simplifier@claude-plugins-official": true,
     "frontend-design@claude-plugins-official": true,
     "clangd-lsp@claude-plugins-official": true,
-    "episodic-memory@superpowers-marketplace": true,
-    "superpowers-developing-for-claude-code@superpowers-marketplace": true,
-    "bit-skills@bit-skills": true,
     "codex@openai-codex": true,
     "swift-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true,
     "explainer@{{ $apmMarketplace }}": true,
     "mattpocock-skills@{{ $apmMarketplace }}": true,
-    "yomiyasu@{{ $apmMarketplace }}": true
+    "yomiyasu@{{ $apmMarketplace }}": true,
+    "paki@synced": false
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
       "source": {
         "source": "github",
         "repo": "openai/codex-plugin-cc"
-      }
-    },
-    "superpowers-marketplace": {
-      "source": {
-        "source": "github",
-        "repo": "obra/superpowers-marketplace"
-      }
-    },
-    "bit-skills": {
-      "source": {
-        "source": "github",
-        "repo": "bit-vcs/bit-skills"
       }
     },
     "{{ $apmMarketplace }}": {
